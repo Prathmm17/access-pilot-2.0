@@ -1,0 +1,99 @@
+name: AccessPilot AI 2.0 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  repo-hygiene-and-structure:
+    name: Repository Structure & Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required root files and directories
+        run: |
+          set -euo pipefail
+          required_dirs=(
+            frontend backend gateway mcp-servers agent-config skills
+            tests evaluation scripts docs docs/reference docs/verification infra
+          )
+          for d in "${required_dirs[@]}"; do
+            test -d "$d" || { echo "Missing required directory: $d"; exit 1; }
+          done
+
+          required_files=(
+            README.md PROJECT_SPEC.md ARCHITECTURE.md DEVELOPMENT_ROADMAP.md
+            SECURITY.md TEST_PLAN.md CHANGELOG.md PROJECT_STATUS.md
+            .env.example .gitignore GEMINI.md
+          )
+          for f in "${required_files[@]}"; do
+            test -f "$f" || { echo "Missing required file: $f"; exit 1; }
+          done
+
+      - name: Ensure no .env or SQLite artifacts are committed
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -E '(^|/)\.env($|\.[^e])|\.(db|sqlite|sqlite3)$'; then
+            echo "Forbidden secret or database artifact tracked in git!"
+            exit 1
+          fi
+
+      - name: Verify no VITE_ secret variable leaks in .env.example
+        run: |
+          set -euo pipefail
+          if grep -E '^VITE_.*(SECRET|KEY|TOKEN|PASSWORD)=' .env.example; then
+            echo "Forbidden secret-like VITE_* variable found in .env.example!"
+            exit 1
+          fi
+
+  backend-checks:
+    name: Backend Checks (Active when backend/requirements.txt exists)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run backend tests if configured
+        run: |
+          if [ -f backend/requirements.txt ]; then
+            python -m pip install --upgrade pip
+            pip install -r backend/requirements.txt
+            pytest backend tests
+          else
+            echo "Phase 0 skeleton: backend/requirements.txt not yet created."
+          fi
+
+  frontend-and-gateway-checks:
+    name: Frontend & Gateway Checks (Active when package.json exists)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run frontend checks if configured
+        run: |
+          if [ -f frontend/package.json ]; then
+            npm --prefix frontend ci
+            npm --prefix frontend run typecheck --if-present
+            npm --prefix frontend run build
+          else
+            echo "Phase 0 skeleton: frontend/package.json not yet created."
+          fi
+      - name: Run gateway checks if configured
+        run: |
+          if [ -f gateway/package.json ]; then
+            npm --prefix gateway ci
+            npm --prefix gateway run typecheck --if-present
+            npm --prefix gateway test --if-present
+          else
+            echo "Phase 0 skeleton: gateway/package.json not yet created."
+          fi
