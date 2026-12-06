@@ -33,5 +33,5 @@
 
 ## 3. Reproducible Execution (Windows)
 
-All tests are executed via `.\scripts\run-tests.ps1` and mirrored in `.github/workflows/ci.yml`.  
+All tests are executed via `powershell -ExecutionPolicy Bypass -File .\scripts\run-tests.ps1` and mirrored in `.github/workflows/ci.yml`.  
 Every phase completion requires recording **actual observed command outputs** in `docs/verification/`.

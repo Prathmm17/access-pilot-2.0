@@ -11,7 +11,7 @@
 
 | Phase | Name | Status | Verification Record |
 | :--- | :--- | :--- | :--- |
-| **Phase 0** | Governance, Architecture & Monorepo Skeleton | **Completed** | [PHASE_0_VERIFICATION.md](docs/verification/PHASE_0_VERIFICATION.md) |
+| **Phase 0** | Governance, Architecture & Monorepo Skeleton | **Completed (QA Audited: PASS)** | [phase-00.md](docs/verification/phase-00.md) ([initial log](docs/verification/PHASE_0_VERIFICATION.md)) |
 | **Phase 1** | TrueForge Verification, Backend Foundation & Seed Data | Not Started | — |
 | **Phase 2** | Gateway & Enterprise IT/HR MCP Servers | Not Started | — |
 | **Phase 3** | Helpdesk & Approver Frontend | Not Started | — |

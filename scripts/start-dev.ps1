@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Reproducible Windows development startup and environment check script for AccessPilot AI 2.0.
 #>
@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
 
-Write-Host "=== AccessPilot AI 2.0 — Windows Dev Environment Check ===" -ForegroundColor Cyan
+Write-Host "=== AccessPilot AI 2.0 - Windows Dev Environment Check ===" -ForegroundColor Cyan
 
 # Tool checks (use npm.cmd on Windows to avoid PowerShell npm.ps1 execution-policy issues)
 $gitVersion = (& git --version 2>&1)

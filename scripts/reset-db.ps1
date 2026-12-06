@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Reproducible Windows synthetic SQLite database reset script for AccessPilot AI 2.0.
     Active once Phase 1 backend Alembic migrations and seed scripts are created.
@@ -12,14 +12,14 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
 
-Write-Host "=== AccessPilot AI 2.0 — Synthetic Database Reset ===" -ForegroundColor Cyan
+Write-Host "=== AccessPilot AI 2.0 - Synthetic Database Reset ===" -ForegroundColor Cyan
 
 if (-not (Test-Path "backend/alembic.ini")) {
     Write-Host "[INFO] Phase 0 skeleton: backend/alembic.ini does not exist yet (scheduled for Phase 1)." -ForegroundColor Yellow
     exit 0
 }
 
-$dbFiles = Get-ChildItem -Path "backend" -Filter "*.db" -ErrorAction SilentlyContinue
+$dbFiles = Get-ChildItem -Path "backend/*" -Include "*.db", "*.db-wal", "*.db-shm", "*.db-journal", "*.sqlite", "*.sqlite-wal", "*.sqlite-shm", "*.sqlite-journal", "*.sqlite3", "*.sqlite3-wal", "*.sqlite3-shm", "*.sqlite3-journal" -File -ErrorAction SilentlyContinue
 if ($dbFiles -and -not $Force) {
     Write-Host "[INFO] Existing SQLite file(s) found. Re-run with -Force to delete and re-seed." -ForegroundColor Yellow
     exit 1
