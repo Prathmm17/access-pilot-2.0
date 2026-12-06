@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.2] - 2026-12-06 (Official Code Relay 5.0 PS-02 Extraction & Cross-Check)
+
+### Added
+- Extracted official Code Relay 5.0 Web2 Track / Problem Statement 02 requirements, TrueForge capability rubric, ground rules, judging weights, and submission specs into `docs/reference/CODE_RELAY_5_PS02_GUIDELINES.md`.
+- Added architectural compliance cross-check and Phase 1A readiness assessment in `docs/reference/PS02_ARCHITECTURE_CROSSCHECK.md`.
+
+### Updated
+- Updated `docs/reference/MISSING_REFERENCES.md` to mark PS-02 guidelines as resolved while tracking missing Pitch Deck/Agent Card templates and pending TrueForge OpenAPI schema capture.
+- Updated `PROJECT_STATUS.md` with Phase 1A readiness and remaining blockers.
+
 ## [0.1.1] - 2026-12-06 (Phase 0 Independent QA Audit Fixes)
 
 ### Fixed
