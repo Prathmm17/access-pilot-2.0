@@ -137,11 +137,11 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
   const filteredJobs = jobs.filter((j) => (severityFilter === 'all' ? true : j.severity === severityFilter));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <SectionHeader
         eyebrow="Proactive Operations & Triage"
         title="Problem Radar & Incident Intelligence"
-        description="Deterministic detection of expired access, inactive accounts, pending onboarding, and ticket clusters — separated strictly from unverified root-cause hypotheses."
+        description="Deterministic detection of expired access, inactive accounts, pending onboarding, and ticket clusters — separated strictly from unverified hypotheses."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {SCAN_ROLES.has(user.role) && (
@@ -149,7 +149,7 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
                 type="button"
                 disabled={busyScan}
                 onClick={() => void handleScan()}
-                className="inline-flex items-center gap-1.5 rounded bg-accent-teal px-3 py-1.5 text-xs font-semibold text-surface-base disabled:opacity-50 focus-ring"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF625D] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50 focus-ring"
               >
                 <Radar className="h-3.5 w-3.5" />
                 {busyScan ? 'Scanning...' : 'Run Problem Radar Scan'}
@@ -158,7 +158,7 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
             <button
               type="button"
               onClick={() => void loadAll()}
-              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-3 py-1.5 text-xs font-medium text-[#929299] hover:text-[#F5F5F5] focus-ring"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -169,34 +169,33 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
 
       {error && <ErrorBanner message={error} onRetry={() => void loadAll()} />}
       {feedback && (
-        <div className="rounded border border-accent-teal/40 bg-accent-teal/10 px-4 py-2 text-xs text-accent-teal">
+        <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-2 text-xs font-mono text-emerald-300">
           {feedback}
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <MetricTile label="Radar Alerts" value={jobs.length} tone={jobs.length > 0 ? 'amber' : 'teal'} icon={<Radar className="h-4 w-4" />} />
+        <MetricTile label="Radar Alerts" value={jobs.length} tone={jobs.length > 0 ? 'amber' : 'teal'} icon={<Radar className="h-3.5 w-3.5" />} />
         <MetricTile
           label="Degraded / Outage Services"
           value={services.filter((s) => s.status !== 'healthy').length}
           tone={services.some((s) => s.status !== 'healthy') ? 'red' : 'teal'}
-          icon={<Activity className="h-4 w-4" />}
+          icon={<Activity className="h-3.5 w-3.5" />}
         />
         <MetricTile
           label="Active Incidents"
           value={incidents.filter((i) => i.status !== 'resolved').length}
           tone="amber"
-          icon={<AlertOctagon className="h-4 w-4" />}
+          icon={<AlertOctagon className="h-3.5 w-3.5" />}
         />
         <MetricTile
           label="Root-Cause Reports"
           value={reports.length}
           tone="blue"
-          icon={<GitMerge className="h-4 w-4" />}
+          icon={<GitMerge className="h-3.5 w-3.5" />}
         />
       </div>
 
-      {/* Problem Radar */}
       <Panel
         title="Problem Radar Alerts (Zero Auto-Writes)"
         subtitle="Deduplicated alerts by fingerprint; dispatching triggers HITL-gated remediation workflow"
@@ -205,7 +204,7 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
             aria-label="Filter radar severity"
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
-            className="rounded border border-border-default bg-surface-base px-2.5 py-1 text-xs text-text-primary focus-ring"
+            className="rounded-md border border-[#303034] bg-[#111113] px-2.5 py-1 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
           >
             <option value="all">All Severities</option>
             <option value="critical">Critical</option>
@@ -221,33 +220,33 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
             description="Run a Problem Radar Scan to check expired grants, inactive users, upcoming onboarding, and ticket clusters."
           />
         ) : (
-          <div className="space-y-2.5">
+          <div className="divide-y divide-[#26262B]">
             {filteredJobs.map((job) => (
-              <div key={job.id} className="rounded border border-border-subtle bg-surface-base/70 p-3">
+              <div key={job.id} className="py-3 first:pt-0 last:pb-0 space-y-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-text-primary">{job.job_code}</span>
+                      <span className="font-mono text-xs font-semibold text-[#F5F5F5]">{job.job_code}</span>
                       <StatusBadge label={job.severity} tone={statusTone(job.severity)} />
                       <StatusBadge label={job.status} tone={statusTone(job.status)} />
-                      <span className="font-mono text-[10px] text-text-muted">
+                      <span className="font-mono text-[10px] text-[#6E6E77]">
                         seen ×{job.detection_count}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs font-medium text-text-primary">{job.title}</p>
-                    <p className="mt-0.5 text-xs text-text-secondary">{job.summary}</p>
-                    <p className="mt-1 font-mono text-[10px] text-text-muted">
+                    <p className="mt-1 text-xs font-medium text-[#F5F5F5]">{job.title}</p>
+                    <p className="mt-0.5 text-xs text-[#929299]">{job.summary}</p>
+                    <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
                       category={job.category} • subject={job.subject_type}:{job.subject_id}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {DISPATCH_ROLES.has(user.role) && (
                       <button
                         type="button"
                         disabled={busyDispatch === job.job_code}
                         onClick={() => void handleDispatch(job)}
-                        className="inline-flex items-center gap-1 rounded border border-accent-teal/50 bg-accent-teal/10 px-2.5 py-1 text-xs font-medium text-accent-teal hover:bg-accent-teal/20 disabled:opacity-50 focus-ring"
+                        className="inline-flex items-center gap-1 rounded-md border border-[#FF625D]/40 bg-[#FF625D]/12 px-2.5 py-1 text-xs font-medium text-[#FF8A85] hover:bg-[#FF625D]/20 disabled:opacity-50 focus-ring"
                       >
                         <Send className="h-3 w-3" />
                         Dispatch to TrueForge
@@ -260,40 +259,37 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
                           `Investigate Radar alert ${job.job_code} (${job.title}) for ${job.subject_type} ${job.subject_id}, verify live policy, and propose a safe HITL plan.`,
                         )
                       }
-                      className="rounded border border-border-default bg-surface-panel px-2.5 py-1 text-xs text-text-secondary hover:text-text-primary focus-ring"
+                      className="rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1 text-xs text-[#F5F5F5] hover:border-[#424248] focus-ring"
                     >
                       Open in Mission Control
                     </button>
                   </div>
                 </div>
-                <div className="mt-2">
-                  <JsonDisclosure label="Detection Evidence" data={job.evidence} />
-                </div>
+                <JsonDisclosure label="Detection Evidence" data={job.evidence} />
               </div>
             ))}
           </div>
         )}
       </Panel>
 
-      {/* Service Health + Incident Intelligence */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Panel
           title="Enterprise Service Health & Incidents"
           subtitle="Live telemetry consumed by Incident Analysis specialist"
           className="xl:col-span-5"
         >
-          <div className="space-y-2.5">
+          <div className="divide-y divide-[#26262B]">
             {services.map((svc) => (
               <div
                 key={svc.id}
-                className="flex items-center justify-between rounded border border-border-subtle bg-surface-base/60 px-3 py-2 text-xs"
+                className="flex items-center justify-between py-2.5 first:pt-0 text-xs"
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-semibold text-text-primary">{svc.service_name}</span>
+                    <span className="font-mono font-semibold text-[#F5F5F5]">{svc.service_name}</span>
                     <StatusBadge label={svc.status} tone={statusTone(svc.status)} />
                   </div>
-                  <p className="mt-0.5 font-mono text-[10px] text-text-muted">
+                  <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
                     {svc.latency_ms} ms • {svc.uptime_pct}% uptime • {svc.owner_team}
                   </p>
                 </div>
@@ -301,38 +297,35 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleToggleServiceDegraded(svc)}
-                    className="rounded border border-border-default px-2 py-1 text-[10px] font-medium text-text-secondary hover:border-accent-teal hover:text-text-primary focus-ring"
+                    className="rounded-md border border-[#303034] bg-[#252529] px-2 py-1 text-[10px] font-medium text-[#929299] hover:border-[#FF625D] hover:text-[#F5F5F5] focus-ring"
                   >
                     {svc.status === 'healthy' ? 'Mark Degraded' : 'Restore Healthy'}
                   </button>
                 )}
               </div>
             ))}
-
-            {incidents.length > 0 && (
-              <div className="mt-3 border-t border-border-subtle pt-3">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                  Recent Incident Logs
-                </p>
-                <div className="space-y-1.5">
-                  {incidents.slice(0, 6).map((inc) => (
-                    <div
-                      key={inc.id}
-                      className="rounded border border-border-subtle bg-surface-panel px-2.5 py-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono font-semibold text-text-primary">{inc.incident_code}</span>
-                        <StatusBadge label={inc.severity} tone={statusTone(inc.severity)} />
-                      </div>
-                      <p className="mt-1 text-text-secondary">
-                        {inc.service_name}: {inc.summary}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
+
+          {incidents.length > 0 && (
+            <div className="mt-3 border-t border-[#303034] pt-3">
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[#6E6E77]">
+                Recent Incident Logs
+              </p>
+              <div className="divide-y divide-[#26262B]">
+                {incidents.slice(0, 6).map((inc) => (
+                  <div key={inc.id} className="py-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono font-medium text-[#F5F5F5]">{inc.incident_code}</span>
+                      <StatusBadge label={inc.severity} tone={statusTone(inc.severity)} />
+                    </div>
+                    <p className="mt-0.5 text-[#929299]">
+                      {inc.service_name}: {inc.summary}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </Panel>
 
         <Panel
@@ -346,7 +339,7 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
                   aria-label="Focus service for root-cause analysis"
                   value={focusService}
                   onChange={(e) => setFocusService(e.target.value)}
-                  className="rounded border border-border-default bg-surface-base px-2 py-1 text-xs text-text-primary focus-ring"
+                  className="rounded-md border border-[#303034] bg-[#111113] px-2 py-1 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
                 >
                   <option value="">All Services</option>
                   {services.map((s) => (
@@ -359,7 +352,7 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
                   type="button"
                   disabled={busyRca}
                   onClick={() => void handleAnalyzeRootCause()}
-                  className="rounded bg-accent-teal px-2.5 py-1 text-xs font-semibold text-surface-base disabled:opacity-50 focus-ring"
+                  className="rounded-md bg-[#FF625D] px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50 focus-ring"
                 >
                   {busyRca ? 'Analyzing...' : 'Run Correlation'}
                 </button>
@@ -375,7 +368,7 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
           ) : (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-text-primary">
+                <span className="font-mono text-xs font-semibold text-[#F5F5F5]">
                   {latestReport.analysis_code}
                 </span>
                 <div className="flex items-center gap-2">
@@ -388,46 +381,46 @@ export const RadarAndIncidents: React.FC<RadarAndIncidentsProps> = ({
               </div>
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <div className="rounded border border-accent-teal/30 bg-surface-base p-2.5">
-                  <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-accent-teal">
+                <div className="rounded-lg border border-emerald-500/30 bg-[#111113] p-2.5">
+                  <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
                     <ShieldAlert className="h-3.5 w-3.5" />
                     Confirmed Causes ({latestReport.confirmed_causes.length})
                   </p>
                   {latestReport.confirmed_causes.length === 0 ? (
-                    <p className="text-[11px] text-text-muted">None verified cleanly.</p>
+                    <p className="text-[11px] text-[#6E6E77]">None verified cleanly.</p>
                   ) : (
                     latestReport.confirmed_causes.map((c, i) => (
-                      <div key={i} className="mb-1.5 rounded bg-surface-panel p-2 text-[11px] text-text-primary">
+                      <div key={i} className="mb-1.5 rounded bg-[#1D1D21] p-2 text-[11px] text-[#F5F5F5]">
                         {String(c.service ?? c.cause ?? c.summary ?? JSON.stringify(c))}
                       </div>
                     ))
                   )}
                 </div>
 
-                <div className="rounded border border-status-amber/30 bg-surface-base p-2.5">
-                  <p className="mb-1.5 text-[11px] font-semibold text-status-amber">
+                <div className="rounded-lg border border-amber-500/30 bg-[#111113] p-2.5">
+                  <p className="mb-1.5 text-[11px] font-semibold text-amber-300">
                     Ranked Hypotheses ({latestReport.hypotheses.length})
                   </p>
                   {latestReport.hypotheses.length === 0 ? (
-                    <p className="text-[11px] text-text-muted">No unconfirmed hypotheses.</p>
+                    <p className="text-[11px] text-[#6E6E77]">No unconfirmed hypotheses.</p>
                   ) : (
                     latestReport.hypotheses.map((h, i) => (
-                      <div key={i} className="mb-1.5 rounded bg-surface-panel p-2 text-[11px] text-text-secondary">
+                      <div key={i} className="mb-1.5 rounded bg-[#1D1D21] p-2 text-[11px] text-[#929299]">
                         {String(h.hypothesis ?? h.summary ?? h.service ?? JSON.stringify(h))}
                       </div>
                     ))
                   )}
                 </div>
 
-                <div className="rounded border border-border-default bg-surface-base p-2.5">
-                  <p className="mb-1.5 text-[11px] font-semibold text-text-primary">
+                <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
+                  <p className="mb-1.5 text-[11px] font-semibold text-[#F5F5F5]">
                     Uncorrelated Tickets ({latestReport.uncorrelated_tickets?.length ?? 0})
                   </p>
                   {!latestReport.uncorrelated_tickets || latestReport.uncorrelated_tickets.length === 0 ? (
-                    <p className="text-[11px] text-text-muted">All inspected tickets correlated.</p>
+                    <p className="text-[11px] text-[#6E6E77]">All inspected tickets correlated.</p>
                   ) : (
                     latestReport.uncorrelated_tickets.map((u, i) => (
-                      <div key={i} className="mb-1.5 rounded bg-surface-panel p-2 text-[11px] text-text-secondary">
+                      <div key={i} className="mb-1.5 rounded bg-[#1D1D21] p-2 text-[11px] text-[#929299]">
                         {String(u.ticket_code ?? u.title ?? JSON.stringify(u))}
                       </div>
                     ))

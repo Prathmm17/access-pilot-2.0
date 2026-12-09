@@ -13,6 +13,7 @@ import {
   JsonDisclosure,
   Panel,
   SectionHeader,
+  SkeletonList,
   StatusBadge,
   statusTone,
 } from '../components/ui';
@@ -42,8 +43,8 @@ interface GraphNode {
 
 const STAGE_TITLES = [
   '1. Intent & Plan',
-  '2. Orchestrator / Sub-Agents',
-  '3. Workflow & Tools',
+  '2. Sub-Agents',
+  '3. MCP & Steps',
   '4. HITL Firewall',
   '5. Proof & Recovery',
 ];
@@ -142,7 +143,7 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
       label: activePlan?.agent_name || 'accesspilot-helpdesk',
       kind: 'orchestrator',
       status: 'active',
-      detail: `Coordinates specialist sub-agents and MCP tools.`,
+      detail: 'Coordinates specialist sub-agents and MCP tools.',
       payload: { specialists_used: activePlan?.specialists_used ?? [] },
     });
 
@@ -179,7 +180,6 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
       });
     }
 
-    // Derive real per-tool / per-event nodes from live TrueForge session events
     sessionEvents.forEach((raw, idx) => {
       const inner = (raw.event && typeof raw.event === 'object' ? raw.event : raw) as Record<string, unknown>;
       const evType = String(inner.type ?? inner.event ?? '');
@@ -293,7 +293,7 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
 
   const exportTraceMarkdown = () => {
     const lines = [
-      `# AccessPilot Execution Trace`,
+      '# AccessPilot Execution Trace',
       `- Session: \`${selectedSessionId || 'All Visible'}\``,
       `- Generated: ${new Date().toISOString()}`,
       '',
@@ -306,7 +306,7 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <SectionHeader
         eyebrow="Operational Lineage"
         title="Interactive Agent Execution Graph"
@@ -316,23 +316,23 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
             <button
               type="button"
               onClick={exportTraceJson}
-              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-text-primary hover:border-accent-teal focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-[#424248] focus-ring"
             >
-              <Download className="h-3.5 w-3.5 text-accent-teal" />
+              <Download className="h-3.5 w-3.5 text-[#FF625D]" />
               Export JSON
             </button>
             <button
               type="button"
               onClick={exportTraceMarkdown}
-              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-text-primary hover:border-accent-teal focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-[#424248] focus-ring"
             >
-              <FileText className="h-3.5 w-3.5 text-accent-teal" />
+              <FileText className="h-3.5 w-3.5 text-[#929299]" />
               Export Report (.md)
             </button>
             <button
               type="button"
               onClick={() => void loadData()}
-              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] hover:text-[#F5F5F5] focus-ring"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -343,55 +343,53 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
 
       {error && <ErrorBanner message={error} onRetry={() => void loadData()} />}
 
-      <Panel
-        title="Topology Filter"
-        subtitle="Filter execution DAG by TrueForge session or view aggregated role-scoped lineage"
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#303034] bg-[#1D1D21] px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs font-medium text-[#929299]">Session Filter</span>
           <select
             aria-label="Filter execution graph by TrueForge session"
             value={selectedSessionId}
             onChange={(e) => setSelectedSessionId(e.target.value)}
-            className="min-w-[260px] rounded border border-border-default bg-surface-base px-3 py-1.5 text-xs text-text-primary focus-ring"
+            className="min-w-[260px] rounded-md border border-[#303034] bg-[#111113] px-3 py-1.5 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
           >
-            <option value="">All Scoped Sessions & Workflows</option>
+            <option value="">All Scoped Sessions &amp; Workflows</option>
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.title || 'Session'} — {s.id}
               </option>
             ))}
           </select>
-          <span className="font-mono text-xs text-text-muted">
-            {nodes.length} topological nodes rendered
-          </span>
         </div>
-      </Panel>
+        <span className="font-mono text-xs text-[#929299]">
+          {nodes.length} topological nodes rendered
+        </span>
+      </div>
 
       {loading ? (
-        <p className="text-xs text-text-muted">Building execution graph...</p>
+        <SkeletonList rows={5} />
       ) : nodes.length === 0 ? (
         <EmptyState title="No workflow executions found" description="Run an agent task in Mission Control to inspect live topology." />
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <Panel
             title="Execution DAG"
-            subtitle="Click any node to inspect state transitions, policy IDs, and hashes"
+            subtitle="Select any node to inspect state transitions, policy IDs, and cryptographic hashes"
             className="xl:col-span-8"
           >
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-5">
               {STAGE_TITLES.map((stageTitle, stageIdx) => {
                 const stageNodes = nodes.filter((n) => n.stage === stageIdx);
                 return (
                   <div
                     key={stageTitle}
-                    className="flex flex-col rounded border border-border-subtle bg-surface-base/80 p-2.5"
+                    className="flex flex-col rounded-lg border border-[#303034] bg-[#111113] p-2.5"
                   >
-                    <p className="mb-2 border-b border-border-subtle pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                    <p className="mb-2 border-b border-[#26262B] pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#929299]">
                       {stageTitle}
                     </p>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       {stageNodes.length === 0 ? (
-                        <p className="py-4 text-center text-[11px] text-text-muted">No stage nodes</p>
+                        <p className="py-4 text-center text-[11px] text-[#6E6E77]">No nodes</p>
                       ) : (
                         stageNodes.map((node) => {
                           const active = selectedNode?.id === node.id;
@@ -400,19 +398,17 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
                               key={node.id}
                               type="button"
                               onClick={() => setSelectedNodeId(node.id)}
-                              className={`w-full overflow-hidden rounded border p-2 text-left transition focus-ring ${
+                              className={`w-full overflow-hidden rounded-md border p-2 text-left transition-all duration-150 focus-ring ${
                                 active
-                                  ? 'border-accent-teal bg-surface-elevated'
-                                  : 'border-border-default bg-surface-panel hover:border-accent-teal/60'
+                                  ? 'border-[#FF625D] bg-[#252529]'
+                                  : 'border-[#303034] bg-[#1D1D21] hover:border-[#424248]'
                               }`}
                             >
-                              <div className="flex items-start justify-between gap-1">
-                                <span className="line-clamp-2 text-[11px] font-semibold text-text-primary">
-                                  {node.label}
-                                </span>
-                              </div>
-                              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
-                                <span className="truncate font-mono text-[10px] text-text-muted">{node.kind}</span>
+                              <span className="line-clamp-2 text-[11px] font-medium text-[#F5F5F5]">
+                                {node.label}
+                              </span>
+                              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
+                                <span className="truncate font-mono text-[10px] text-[#6E6E77]">{node.kind}</span>
                                 <StatusBadge label={node.status} tone={statusTone(node.status)} />
                               </div>
                             </button>
@@ -434,19 +430,19 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
             {selectedNode ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     {selectedNode.kind === 'hitl_bridge' ? (
-                      <ShieldCheck className="h-4 w-4 text-status-amber" />
+                      <ShieldCheck className="h-4 w-4 text-amber-400 shrink-0" />
                     ) : selectedNode.kind === 'proof_of_work' ? (
-                      <Sparkles className="h-4 w-4 text-accent-teal" />
+                      <Sparkles className="h-4 w-4 text-emerald-400 shrink-0" />
                     ) : (
-                      <GitBranch className="h-4 w-4 text-accent-teal" />
+                      <GitBranch className="h-4 w-4 text-[#FF625D] shrink-0" />
                     )}
-                    <h3 className="text-sm font-semibold text-text-primary">{selectedNode.label}</h3>
+                    <h3 className="text-sm font-semibold text-[#F5F5F5] truncate">{selectedNode.label}</h3>
                   </div>
                   <StatusBadge label={selectedNode.status} tone={statusTone(selectedNode.status)} />
                 </div>
-                <p className="text-xs leading-relaxed text-text-secondary">{selectedNode.detail}</p>
+                <p className="text-xs leading-relaxed text-[#929299]">{selectedNode.detail}</p>
                 <JsonDisclosure label="Structured Node Metadata" data={selectedNode.payload} />
               </div>
             ) : (

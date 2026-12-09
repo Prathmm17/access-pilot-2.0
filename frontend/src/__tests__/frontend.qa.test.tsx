@@ -1,11 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CommandPalette } from '../components/CommandPalette';
 import { LoginView } from '../components/LoginView';
 import { statusTone } from '../components/ui';
 import * as apiModule from '../lib/api';
 import { ApprovalCenter } from '../screens/ApprovalCenter';
 import { AuditAndEval } from '../screens/AuditAndEval';
+import { CommandHome } from '../screens/CommandHome';
 import { MissionControl } from '../screens/MissionControl';
 import { RequestCenter } from '../screens/RequestCenter';
 import type { Employee, FirewallBridge } from '../types/api';
@@ -307,5 +309,78 @@ describe('AccessPilot Frontend QA Unit Suite', () => {
     await screen.findByText(/200 \/ 200 Pass/i);
     expect(screen.getByText('access_management')).toBeInTheDocument();
     expect(screen.getByText(/0 False Claims/i)).toBeInTheDocument();
+  });
+
+  it('filters CommandPalette actions by RBAC permissions and supports keyboard selection', () => {
+    const onNavigate = vi.fn();
+    const onClose = vi.fn();
+    const onLaunch = vi.fn();
+
+    const { rerender } = render(
+      <CommandPalette
+        open={true}
+        onClose={onClose}
+        user={EMPLOYEE_USER}
+        onNavigate={onNavigate}
+        onLaunchPrompt={onLaunch}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/Review Pending HITL Approvals/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Inspect Organization Audit Log/i)).not.toBeInTheDocument();
+
+    const searchInput = screen.getByLabelText(/Search commands/i);
+    fireEvent.change(searchInput, { target: { value: 'Create IT Support Ticket' } });
+    fireEvent.keyDown(searchInput, { key: 'Enter' });
+    expect(onNavigate).toHaveBeenCalledWith('requests', 'ticket');
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <CommandPalette
+        open={true}
+        onClose={onClose}
+        user={IT_ADMIN_USER}
+        onNavigate={onNavigate}
+        onLaunchPrompt={onLaunch}
+        onLogout={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/Search commands/i), { target: { value: '' } });
+    expect(screen.getByText(/Review Pending HITL Approvals/i)).toBeInTheDocument();
+    expect(screen.getByText(/Inspect Organization Audit Log/i)).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByLabelText(/Search commands/i), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('launches AI prompt from CommandHome without hiding runtime status', async () => {
+    vi.spyOn(apiModule.api, 'listTickets').mockResolvedValue([]);
+    vi.spyOn(apiModule.api, 'listPermissions').mockResolvedValue([]);
+    vi.spyOn(apiModule.api, 'listApprovals').mockResolvedValue([]);
+    vi.spyOn(apiModule.api, 'listBridges').mockResolvedValue([]);
+    vi.spyOn(apiModule.api, 'listLeaveBalances').mockResolvedValue([]);
+    vi.spyOn(apiModule.api, 'listServiceHealth').mockResolvedValue([]);
+    vi.spyOn(apiModule.api, 'listProofReceipts').mockResolvedValue([]);
+    vi.spyOn(apiModule.gatewayApi, 'getCapabilities').mockRejectedValue(new Error('offline'));
+
+    const onLaunchPrompt = vi.fn();
+    render(
+      <CommandHome
+        token="tok"
+        user={EMPLOYEE_USER}
+        envInfo={{ app_env: 'development', demo_controls_enabled: true, company: 'Nexora Technologies' }}
+        onNavigate={vi.fn()}
+        onLaunchAgentPrompt={onLaunchPrompt}
+        onOpenPalette={vi.fn()}
+      />,
+    );
+
+    await screen.findByText(/Welcome back, Kabir Verma/i);
+    fireEvent.change(screen.getByLabelText(/Ask AccessPilot AI command bar/i), {
+      target: { value: 'Grant temporary read access to nexora/core-api' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Run AI/i }));
+    expect(onLaunchPrompt).toHaveBeenCalledWith('Grant temporary read access to nexora/core-api');
   });
 });

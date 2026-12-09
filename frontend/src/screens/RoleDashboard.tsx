@@ -6,6 +6,7 @@ import {
   FileCheck2,
   KeyRound,
   Radar,
+  RefreshCw,
   ShieldAlert,
   Ticket as TicketIcon,
 } from 'lucide-react';
@@ -15,6 +16,7 @@ import {
   MetricTile,
   Panel,
   SectionHeader,
+  SkeletonList,
   StatusBadge,
 } from '../components/ui';
 import { ApiError, api, gatewayApi } from '../lib/api';
@@ -102,17 +104,18 @@ export function RoleDashboard({
   const annualRemaining = balances.find((b) => b.leave_type === 'annual')?.remaining_days ?? 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <SectionHeader
         eyebrow={`${user.role.replace('_', ' ')} Workspace · ${user.employee_code}`}
         title={`Welcome back, ${user.full_name}`}
-        description={`${user.title} · ${user.location}. All metrics below reflect live database records and runtime capability telemetry scoped to your authorization role.`}
+        description={`${user.title} · ${user.location}. Live database records and TrueForge capability telemetry scoped cleanly to your role.`}
         actions={
           <button
             type="button"
             onClick={() => void load()}
-            className="px-3 py-1.5 text-xs font-mono bg-[#161E2E] hover:bg-[#1E293B] border border-[#2B394F] rounded text-slate-200"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-3 py-1.5 text-xs font-medium text-[#F5F5F5] transition-colors hover:bg-[#252529] focus-ring"
           >
+            <RefreshCw className={`h-3.5 w-3.5 text-[#929299] ${loading ? 'animate-spin' : ''}`} />
             {loading ? 'Refreshing...' : 'Refresh Telemetry'}
           </button>
         }
@@ -120,27 +123,27 @@ export function RoleDashboard({
 
       {error && <ErrorBanner message={error} onRetry={() => void load()} />}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <MetricTile
           label="Active Permissions"
           value={activeGrants}
           hint={`${grants.length} total scoped grant records`}
           tone="teal"
-          icon={<KeyRound className="w-4 h-4 text-teal-400" />}
+          icon={<KeyRound className="w-3.5 h-3.5" />}
         />
         <MetricTile
           label="Open Support Tickets"
           value={openTickets}
           hint={`${tickets.length} visible tickets (${annualRemaining}d annual PTO left)`}
           tone={openTickets > 5 ? 'amber' : 'neutral'}
-          icon={<TicketIcon className="w-4 h-4 text-slate-400" />}
+          icon={<TicketIcon className="w-3.5 h-3.5" />}
         />
         <MetricTile
           label="HITL Pending Queue"
           value={pendingBridges + pendingDomainApprovals}
           hint={`${pendingBridges} TrueForge bridges · ${pendingDomainApprovals} domain approvals`}
           tone={pendingBridges > 0 ? 'amber' : 'teal'}
-          icon={<ShieldAlert className="w-4 h-4 text-amber-400" />}
+          icon={<ShieldAlert className="w-3.5 h-3.5" />}
         />
         <MetricTile
           label="Infrastructure Health"
@@ -151,11 +154,10 @@ export function RoleDashboard({
               : 'All monitored services operational'
           }
           tone={degradedServices.length > 0 ? 'red' : 'teal'}
-          icon={<Activity className="w-4 h-4 text-teal-400" />}
+          icon={<Activity className="w-3.5 h-3.5" />}
         />
       </div>
 
-      {/* Role-Specific Operational Focus */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Panel
           className="lg:col-span-7"
@@ -165,27 +167,29 @@ export function RoleDashboard({
             <button
               type="button"
               onClick={() => onNavigate('mission')}
-              className="px-2.5 py-1 text-xs font-medium bg-teal-600 hover:bg-teal-500 text-slate-950 rounded"
+              className="rounded-md bg-[#FF625D] px-3 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-95 focus-ring"
             >
               Open Live Mission Control
             </button>
           }
         >
-          {plans.length === 0 ? (
-            <p className="text-xs text-slate-400">
-              No persisted execution plans yet. Start a request in the Employee Request Center or Live Mission Control.
+          {loading ? (
+            <SkeletonList rows={4} />
+          ) : plans.length === 0 ? (
+            <p className="text-xs text-[#929299]">
+              No persisted execution plans yet. Start a request in Request Center or Mission Control.
             </p>
           ) : (
-            <div className="divide-y divide-[#1E293B]">
+            <div className="divide-y divide-[#26262B]">
               {plans.slice(0, 6).map((plan) => (
                 <div key={plan.plan_code} className="py-2.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-teal-300">{plan.plan_code}</span>
+                      <span className="text-xs font-mono font-medium text-[#FF8A85]">{plan.plan_code}</span>
                       <StatusBadge label={plan.workflow_state || plan.status} />
                     </div>
-                    <p className="text-xs text-slate-300 truncate mt-0.5">{plan.goal}</p>
-                    <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                    <p className="text-xs text-[#F5F5F5] truncate mt-0.5">{plan.goal}</p>
+                    <p className="text-[11px] font-mono text-[#6E6E77] mt-0.5">
                       Steps {plan.current_step}/{plan.total_steps} · Specialists:{' '}
                       {plan.specialists_used.length > 0 ? plan.specialists_used.join(', ') : 'orchestrator-only'}
                     </p>
@@ -193,7 +197,7 @@ export function RoleDashboard({
                   <button
                     type="button"
                     onClick={() => onNavigate('graph')}
-                    className="shrink-0 px-2.5 py-1 text-xs font-mono bg-[#161E2E] hover:bg-[#1E293B] border border-[#2B394F] rounded text-slate-300"
+                    className="shrink-0 rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1 text-[11px] font-mono text-[#F5F5F5] hover:border-[#424248] focus-ring"
                   >
                     Inspect Graph
                   </button>
@@ -206,39 +210,39 @@ export function RoleDashboard({
         <Panel
           className="lg:col-span-5"
           title="TrueForge Harness Capability Telemetry"
-          subtitle="Live capability status reported by server-side Gateway (/api/gateway/capabilities)"
+          subtitle="Live capability status reported by server-side Gateway"
         >
           {!caps ? (
             <p className="text-xs text-amber-300">
-              TrueForge Gateway unreachable or offline. Start AccessPilot Gateway and runtime services for live telemetry.
+              TrueForge Gateway unreachable or offline. Start Gateway and TrueForge runtime for live telemetry.
             </p>
           ) : (
-            <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between py-1 border-b border-[#1E293B]">
-                <span className="text-slate-400 flex items-center gap-1.5">
-                  <Cpu className="w-3.5 h-3.5 text-teal-400" /> Deferred MCP Discovery
+            <div className="divide-y divide-[#26262B] text-xs">
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#929299] flex items-center gap-1.5">
+                  <Cpu className="w-3.5 h-3.5 text-[#FF625D]" /> Deferred MCP Discovery
                 </span>
-                <span className="font-mono text-slate-200">
+                <span className="font-mono text-[#F5F5F5]">
                   {caps.context_engineering.preloaded_tools_count}/{caps.context_engineering.total_enabled_tools_count} preloaded
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1 border-b border-[#1E293B]">
-                <span className="text-slate-400">Context Compaction</span>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#929299]">Context Compaction</span>
                 <StatusBadge
                   label={`${caps.context_engineering.compaction_trigger_tokens} tok`}
                   tone={caps.context_engineering.compaction_enabled ? 'teal' : 'neutral'}
                 />
               </div>
-              <div className="flex items-center justify-between py-1 border-b border-[#1E293B]">
-                <span className="text-slate-400">Native Memory (Zep)</span>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#929299]">Native Memory (Zep)</span>
                 <StatusBadge label={caps.memory_provider.status} />
               </div>
-              <div className="flex items-center justify-between py-1 border-b border-[#1E293B]">
-                <span className="text-slate-400">Sandbox Execution</span>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#929299]">Sandbox Execution</span>
                 <StatusBadge label={caps.sandbox_provider.status} />
               </div>
-              <div className="flex items-center justify-between py-1">
-                <span className="text-slate-400">Sandbox Skill Mounting</span>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#929299]">Sandbox Skill Mounting</span>
                 <StatusBadge label={caps.skills.enabled ? 'ACTIVE' : 'BLOCKED'} />
               </div>
             </div>
@@ -246,33 +250,32 @@ export function RoleDashboard({
         </Panel>
       </div>
 
-      {/* Verification & Radar Quick Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Panel title="Proof of Work Verification" subtitle="Independent DB receipt checks">
           <div className="flex items-center justify-between">
             <div className="space-y-1 text-xs">
-              <div className="flex items-center gap-2 text-teal-300 font-mono">
-                <CheckCircle2 className="w-4 h-4" />
+              <div className="flex items-center gap-2 text-emerald-300 font-mono">
+                <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{verifiedReceipts} Verified Receipts</span>
               </div>
-              <div className="flex items-center gap-2 text-red-300 font-mono">
-                <AlertOctagon className="w-4 h-4" />
+              <div className="flex items-center gap-2 text-[#FF8A85] font-mono">
+                <AlertOctagon className="w-3.5 h-3.5" />
                 <span>{mismatchReceipts} Mismatches Blocked</span>
               </div>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('timemachine')}
-              className="px-2.5 py-1 text-xs bg-[#161E2E] hover:bg-[#1E293B] border border-[#2B394F] rounded text-slate-200 flex items-center gap-1"
+              className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1 text-xs text-[#F5F5F5] hover:border-[#424248] focus-ring"
             >
-              <FileCheck2 className="w-3.5 h-3.5" /> Receipts
+              <FileCheck2 className="w-3.5 h-3.5 text-[#929299]" /> Receipts
             </button>
           </div>
         </Panel>
 
         <Panel title="Problem Radar Queue" subtitle="Proactive risk scanner findings">
-          <div className="flex items-center justify-between">
-            <div className="text-xs text-slate-300 font-mono">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs text-[#929299] font-mono">
               {['it_admin', 'hr_admin', 'manager', 'auditor'].includes(user.role)
                 ? `${radarJobs.filter((j) => j.status === 'open').length} open alerts (${radarJobs.length} total)`
                 : 'Restricted to Manager / Admin / Auditor'}
@@ -281,7 +284,7 @@ export function RoleDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('radar')}
-                className="px-2.5 py-1 text-xs bg-[#161E2E] hover:bg-[#1E293B] border border-[#2B394F] rounded text-slate-200 flex items-center gap-1"
+                className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1 text-xs text-[#F5F5F5] hover:border-[#424248] focus-ring"
               >
                 <Radar className="w-3.5 h-3.5 text-amber-400" /> Radar
               </button>
@@ -294,7 +297,7 @@ export function RoleDashboard({
             <button
               type="button"
               onClick={() => onNavigate('requests')}
-              className="px-2.5 py-1.5 text-xs bg-[#161E2E] hover:bg-[#1E293B] border border-[#2B394F] rounded text-slate-200"
+              className="rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1.5 text-xs text-[#F5F5F5] hover:border-[#424248] focus-ring"
             >
               Submit Request
             </button>
@@ -302,7 +305,7 @@ export function RoleDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('approvals')}
-                className="px-2.5 py-1.5 text-xs bg-amber-950/60 hover:bg-amber-900/70 border border-amber-800 rounded text-amber-200"
+                className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-300 hover:bg-amber-500/20 focus-ring"
               >
                 Review Approvals ({pendingBridges + pendingDomainApprovals})
               </button>
@@ -311,7 +314,7 @@ export function RoleDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('audit')}
-                className="px-2.5 py-1.5 text-xs bg-[#161E2E] hover:bg-[#1E293B] border border-[#2B394F] rounded text-slate-200"
+                className="rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1.5 text-xs text-[#F5F5F5] hover:border-[#424248] focus-ring"
               >
                 Audit Dashboard
               </button>

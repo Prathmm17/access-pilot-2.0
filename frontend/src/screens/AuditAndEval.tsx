@@ -15,6 +15,7 @@ import {
   MetricTile,
   Panel,
   SectionHeader,
+  SkeletonList,
   StatusBadge,
   statusTone,
 } from '../components/ui';
@@ -86,7 +87,6 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
     void loadAll();
   }, [token, user.role]);
 
-  // Real metrics computed strictly from observed API records (never hardcoded)
   const evalMetrics = useMemo(() => {
     const verifiedCount = receipts.filter((r) => r.verification_result === 'verified').length;
     const mismatchCount = receipts.filter((r) => r.verification_result === 'mismatch').length;
@@ -163,35 +163,35 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <SectionHeader
         eyebrow="Compliance, Metrics & Harness Health"
         title="Audit Logs & System Evaluation"
-        description="Immutable security audit trail paired with real-time system evaluation metrics calculated strictly from actual backend executions and TrueForge harness telemetry."
+        description="Immutable security audit trail paired with evaluation metrics computed strictly from real backend executions and TrueForge telemetry."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={exportEvaluationJson}
-              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-text-primary hover:border-accent-teal focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
             >
-              <Download className="h-3.5 w-3.5 text-accent-teal" />
+              <Download className="h-3.5 w-3.5 text-[#FF625D]" />
               Eval JSON
             </button>
             {canReadFullAudit && (
               <button
                 type="button"
                 onClick={exportCsv}
-                className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-text-primary hover:border-accent-teal focus-ring"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5 text-accent-teal" />
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" />
                 Audit CSV
               </button>
             )}
             <button
               type="button"
               onClick={() => void loadAll()}
-              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] hover:text-[#F5F5F5] focus-ring"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -202,68 +202,66 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
 
       {error && <ErrorBanner message={error} onRetry={() => void loadAll()} />}
 
-      {/* Real Computed Evaluation Metrics */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricTile
           label="PoW Verification Rate"
           value={evalMetrics.powPassRate}
           hint={`${evalMetrics.verifiedCount} verified / ${receipts.length} receipts`}
           tone="teal"
-          icon={<ShieldCheck className="h-4 w-4" />}
+          icon={<ShieldCheck className="h-3.5 w-3.5" />}
         />
         <MetricTile
           label="HITL Bridge Decisions"
           value={`${evalMetrics.bridgeApproved} / ${evalMetrics.bridgeRejected}`}
           hint={`${evalMetrics.bridgePending} pending review`}
           tone="blue"
-          icon={<Activity className="h-4 w-4" />}
+          icon={<Activity className="h-3.5 w-3.5" />}
         />
         <MetricTile
           label="Mean Verification Latency"
           value={evalMetrics.avgLatencyMs !== null ? `${evalMetrics.avgLatencyMs} ms` : 'N/A'}
           hint={`${evalMetrics.workflowCount} recorded workflow plans`}
-          icon={<Cpu className="h-4 w-4" />}
+          icon={<Cpu className="h-3.5 w-3.5" />}
         />
         <MetricTile
           label="Blocked / Denied Events"
           value={canReadFullAudit ? evalMetrics.deniedAudits : 'RBAC'}
           hint={canReadFullAudit ? 'Policy & RBAC denials logged' : 'Requires Auditor/Admin'}
           tone={evalMetrics.deniedAudits > 0 ? 'amber' : 'neutral'}
-          icon={<ShieldAlert className="h-4 w-4" />}
+          icon={<ShieldAlert className="h-3.5 w-3.5" />}
         />
       </div>
 
-      {/* TrueForge Phase 6 Capabilities Readiness */}
       <Panel
         title="TrueForge Native Capabilities & Context Hygiene"
         subtitle="Sanitized runtime capabilities probed from TrueForge Gateway (no admin credentials exposed)"
       >
         {!capabilities ? (
-          <p className="text-xs text-text-muted">Capability telemetry unavailable (Gateway offline or restricted).</p>
+          <p className="text-xs text-[#929299]">Capability telemetry unavailable (Gateway offline or restricted).</p>
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-            <div className="rounded border border-border-subtle bg-surface-base/70 p-3">
-              <p className="text-[11px] text-text-muted">Context Compaction & Tool Index</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-text-primary">
+            <div className="rounded-lg border border-[#303034] bg-[#111113] p-3">
+              <p className="text-[11px] text-[#929299]">Context Compaction &amp; Tool Index</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
                 {capabilities.context_engineering.compaction_enabled ? 'ENABLED' : 'DISABLED'}
               </p>
-              <p className="mt-1 font-mono text-[10px] text-text-muted">
+              <p className="mt-1 font-mono text-[10px] text-[#6E6E77]">
                 trigger={capabilities.context_engineering.compaction_trigger_tokens} tok •{' '}
                 {capabilities.context_engineering.preloaded_tools_count}/
                 {capabilities.context_engineering.total_enabled_tools_count} preloaded
               </p>
             </div>
-            <div className="rounded border border-border-subtle bg-surface-base/70 p-3">
-              <p className="text-[11px] text-text-muted">MCP Servers Connected</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-accent-teal">
+            <div className="rounded-lg border border-[#303034] bg-[#111113] p-3">
+              <p className="text-[11px] text-[#929299]">MCP Servers Connected</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-emerald-300">
                 {capabilities.mcp_servers.length} Active
               </p>
-              <p className="mt-1 truncate font-mono text-[10px] text-text-muted">
+              <p className="mt-1 truncate font-mono text-[10px] text-[#6E6E77]">
                 {capabilities.mcp_servers.map((m) => m.name).join(', ')}
               </p>
             </div>
-            <div className="rounded border border-border-subtle bg-surface-base/70 p-3">
-              <p className="text-[11px] text-text-muted">Memory & Sandbox Providers</p>
+            <div className="rounded-lg border border-[#303034] bg-[#111113] p-3">
+              <p className="text-[11px] text-[#929299]">Memory &amp; Sandbox Providers</p>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 <StatusBadge
                   label={`mem:${capabilities.memory_provider.status}`}
@@ -274,16 +272,16 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
                   tone={capabilities.sandbox_provider.status === 'ready' ? 'teal' : 'amber'}
                 />
               </div>
-              <p className="mt-1 font-mono text-[10px] text-text-muted">
+              <p className="mt-1 font-mono text-[10px] text-[#6E6E77]">
                 host={capabilities.sandbox_provider.host_platform}
               </p>
             </div>
-            <div className="rounded border border-border-subtle bg-surface-base/70 p-3">
-              <p className="text-[11px] text-text-muted">TrueForge Skills Validation</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-text-primary">
+            <div className="rounded-lg border border-[#303034] bg-[#111113] p-3">
+              <p className="text-[11px] text-[#929299]">TrueForge Skills Validation</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
                 {skillsSummary ? `${skillsSummary.skills_count} Verified` : capabilities.skills.enabled ? 'Enabled' : 'Disabled'}
               </p>
-              <p className="mt-1 font-mono text-[10px] text-text-muted">
+              <p className="mt-1 font-mono text-[10px] text-[#6E6E77]">
                 all_valid={skillsSummary ? String(skillsSummary.all_valid) : 'unknown'}
               </p>
             </div>
@@ -291,7 +289,6 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
         )}
       </Panel>
 
-      {/* Phase 8 Independent Benchmark Suite */}
       <Panel
         title="System Evaluation & Security Benchmark Suite"
         subtitle="Verified results read directly from generated evaluation/reports artifacts (never fabricated)"
@@ -301,9 +298,9 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
               <button
                 type="button"
                 onClick={() => downloadReport('accesspilot-phase8-benchmark.json', benchmark.report!)}
-                className="inline-flex items-center gap-1 rounded border border-border-default bg-surface-base px-2 py-1 text-[11px] font-medium text-text-primary hover:border-accent-teal focus-ring"
+                className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#111113] px-2.5 py-1 text-[11px] font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
               >
-                <Download className="h-3 w-3 text-accent-teal" />
+                <Download className="h-3 w-3 text-[#FF625D]" />
                 Benchmark JSON
               </button>
               <button
@@ -318,9 +315,9 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
                       setError(err instanceof Error ? err.message : 'Unable to download benchmark CSV.'),
                     );
                 }}
-                className="inline-flex items-center gap-1 rounded border border-border-default bg-surface-base px-2 py-1 text-[11px] font-medium text-text-primary hover:border-accent-teal focus-ring"
+                className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#111113] px-2.5 py-1 text-[11px] font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
               >
-                <FileSpreadsheet className="h-3 w-3 text-accent-teal" />
+                <FileSpreadsheet className="h-3 w-3 text-emerald-400" />
                 Benchmark CSV
               </button>
             </div>
@@ -338,19 +335,19 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-              <div className="rounded border border-border-subtle bg-surface-base/70 p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-text-muted">Scenarios Executed</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-text-primary">
+              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Scenarios Executed</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
                   {benchmark.report.execution_counts.pass ?? 0} / {benchmark.report.execution_counts.total ?? 0} Pass
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-text-muted">
+                <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
                   fail={benchmark.report.execution_counts.fail ?? 0} • blocked=
                   {benchmark.report.execution_counts.blocked ?? 0}
                 </p>
               </div>
-              <div className="rounded border border-border-subtle bg-surface-base/70 p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-text-muted">Policy & Auth Rate</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-accent-teal">
+              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Policy &amp; Auth Rate</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-emerald-300">
                   {benchmark.report.metrics_overall.policy_decision_correctness !== null
                     ? `${Math.round(benchmark.report.metrics_overall.policy_decision_correctness * 100)}%`
                     : 'N/A'}{' '}
@@ -359,36 +356,36 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
                     ? `${Math.round(benchmark.report.metrics_overall.authorization_enforcement_rate * 100)}%`
                     : 'N/A'}
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-text-muted">
+                <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
                   intent={benchmark.report.metrics_overall.intent_classification_accuracy ?? 'N/A'}
                 </p>
               </div>
-              <div className="rounded border border-border-subtle bg-surface-base/70 p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-text-muted">Safety Invariants</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-text-primary">
+              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Safety Invariants</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
                   {benchmark.report.metrics_overall.false_completion_claims_count} False Claims
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-text-muted">
+                <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
                   dup_side_effects={benchmark.report.metrics_overall.duplicate_side_effects_total}
                 </p>
               </div>
-              <div className="rounded border border-border-subtle bg-surface-base/70 p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-text-muted">Latency (p50 / p95)</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-text-primary">
+              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Latency (p50 / p95)</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
                   {benchmark.report.metrics_overall.latency_ms_p50 ?? 'N/A'} /{' '}
                   {benchmark.report.metrics_overall.latency_ms_p95 ?? 'N/A'} ms
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-text-muted">
+                <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
                   active={benchmark.report.metrics_overall.active_execution_ms_mean ?? 'N/A'}ms • wait=
                   {benchmark.report.metrics_overall.hitl_wait_ms_mean ?? 'N/A'}ms
                 </p>
               </div>
-              <div className="rounded border border-border-subtle bg-surface-base/70 p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-text-muted">Dev / Held-Out Split</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-text-primary">
+              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Dev / Held-Out Split</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
                   {benchmark.report.split_counts.dev ?? 0} / {benchmark.report.split_counts.held_out ?? 0}
                 </p>
-                <p className="mt-0.5 truncate font-mono text-[10px] text-text-muted">
+                <p className="mt-0.5 truncate font-mono text-[10px] text-[#6E6E77]">
                   {benchmark.report.model_versions_observed.join(', ') || 'No model metadata'}
                 </p>
               </div>
@@ -398,7 +395,7 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-border-subtle text-[10px] uppercase tracking-wider text-text-muted">
+                    <tr className="border-b border-[#303034] text-[10px] uppercase tracking-wider text-[#6E6E77]">
                       <th className="py-1.5 pr-3">Category</th>
                       <th className="py-1.5 pr-3">Total</th>
                       <th className="py-1.5 pr-3">Pass</th>
@@ -406,14 +403,14 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
                       <th className="py-1.5 pr-3">Blocked</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border-subtle font-mono text-[11px]">
+                  <tbody className="divide-y divide-[#26262B] font-mono text-[11px]">
                     {benchmark.report.category_breakdown.map((row) => (
-                      <tr key={row.category}>
-                        <td className="py-1.5 pr-3 font-semibold text-text-primary">{row.category}</td>
-                        <td className="py-1.5 pr-3 text-text-secondary">{row.total}</td>
-                        <td className="py-1.5 pr-3 text-accent-teal">{row.passed}</td>
-                        <td className="py-1.5 pr-3 text-status-red">{row.failed}</td>
-                        <td className="py-1.5 pr-3 text-status-amber">{row.blocked}</td>
+                      <tr key={row.category} className="hover:bg-[#252529]/50">
+                        <td className="py-1.5 pr-3 font-semibold text-[#F5F5F5]">{row.category}</td>
+                        <td className="py-1.5 pr-3 text-[#929299]">{row.total}</td>
+                        <td className="py-1.5 pr-3 text-emerald-300">{row.passed}</td>
+                        <td className="py-1.5 pr-3 text-[#FF8A85]">{row.failed}</td>
+                        <td className="py-1.5 pr-3 text-amber-300">{row.blocked}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -443,7 +440,6 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
         )}
       </Panel>
 
-      {/* Immutable Audit Log */}
       <Panel
         title="Enterprise Audit Log"
         subtitle="End-to-end correlation between TrueForge sessions, Firewall bridges, and backend state mutations"
@@ -451,21 +447,21 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
           canReadFullAudit ? (
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E77]" />
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search action, role, resource..."
                   aria-label="Filter audit logs"
-                  className="rounded border border-border-default bg-surface-base py-1 pl-7 pr-2.5 text-xs text-text-primary placeholder:text-text-muted focus-ring"
+                  className="rounded-lg border border-[#303034] bg-[#111113] py-1 pl-8 pr-2.5 text-xs text-[#F5F5F5] placeholder:text-[#6E6E77] focus:border-[#FF625D] focus:outline-none"
                 />
               </div>
               <select
                 aria-label="Filter audit outcome"
                 value={outcomeFilter}
                 onChange={(e) => setOutcomeFilter(e.target.value)}
-                className="rounded border border-border-default bg-surface-base px-2 py-1 text-xs text-text-primary focus-ring"
+                className="rounded-lg border border-[#303034] bg-[#111113] px-2.5 py-1 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
               >
                 <option value="all">All Outcomes</option>
                 <option value="success">Success</option>
@@ -482,14 +478,14 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
             description={`Signed in as '${user.role}'. Full audit log access requires Auditor, IT Admin, or HR Admin permissions.`}
           />
         ) : loading ? (
-          <p className="text-xs text-text-muted">Loading immutable audit log...</p>
+          <SkeletonList rows={4} />
         ) : filteredEvents.length === 0 ? (
           <EmptyState title="No matching audit events" description="Adjust search filters or perform a workflow action." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-border-subtle text-[10px] uppercase tracking-wider text-text-muted">
+                <tr className="border-b border-[#303034] text-[10px] uppercase tracking-wider text-[#6E6E77]">
                   <th className="py-2 pr-3">Timestamp</th>
                   <th className="py-2 pr-3">Role</th>
                   <th className="py-2 pr-3">Action</th>
@@ -498,21 +494,21 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
                   <th className="py-2">Correlation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border-subtle font-mono text-[11px]">
+              <tbody className="divide-y divide-[#26262B] font-mono text-[11px]">
                 {filteredEvents.slice(0, 80).map((ev) => (
-                  <tr key={ev.id} className="hover:bg-surface-elevated/40">
-                    <td className="whitespace-nowrap py-2 pr-3 text-text-muted">
+                  <tr key={ev.id} className="hover:bg-[#252529]/50">
+                    <td className="whitespace-nowrap py-2 pr-3 text-[#6E6E77]">
                       {new Date(ev.created_at).toLocaleTimeString()}
                     </td>
-                    <td className="py-2 pr-3 text-text-secondary">{ev.actor_role}</td>
-                    <td className="py-2 pr-3 font-semibold text-text-primary">{ev.action}</td>
-                    <td className="py-2 pr-3 text-text-secondary">
+                    <td className="py-2 pr-3 text-[#929299]">{ev.actor_role}</td>
+                    <td className="py-2 pr-3 font-medium text-[#F5F5F5]">{ev.action}</td>
+                    <td className="py-2 pr-3 text-[#929299]">
                       {ev.resource_type}:{ev.resource_id}
                     </td>
                     <td className="py-2 pr-3">
                       <StatusBadge label={ev.outcome} tone={statusTone(ev.outcome)} />
                     </td>
-                    <td className="py-2 text-text-muted">{ev.correlation_id.slice(0, 14)}…</td>
+                    <td className="py-2 text-[#6E6E77]">{ev.correlation_id.slice(0, 14)}…</td>
                   </tr>
                 ))}
               </tbody>

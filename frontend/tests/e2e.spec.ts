@@ -70,6 +70,16 @@ test.describe('AccessPilot Phase 7 Independent QA & E2E Suite', () => {
     await page.keyboard.type('NexoraDemo!It2026');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Rohan Kulkarni/i);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, '00-command-home.png'), fullPage: true });
+
+    // Open Raycast Command Palette via Ctrl+K, verify Role Dashboard command navigation & Escape close
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('dialog', { name: /Global Command Palette/i })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, '01b-command-palette.png'), fullPage: true });
+    await page.getByLabel(/Search commands/i).fill('Role Dashboard');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: /Global Command Palette/i })).toBeHidden();
+    await expect(page.getByText(/Role Dispatch & Workflow Activity/i)).toBeVisible();
 
     // Check horizontal overflow on Desktop (1440x900)
     const desktopOverflow = await page.evaluate(

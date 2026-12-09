@@ -2,15 +2,61 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, ChevronDown, ChevronRight, Inbox } from 'lucide-react';
 import React, { useState } from 'react';
 
-type Tone = 'teal' | 'amber' | 'red' | 'neutral' | 'blue';
+export type Tone = 'teal' | 'amber' | 'red' | 'neutral' | 'blue' | 'coral';
 
-const TONE_STYLES: Record<Tone, string> = {
-  teal: 'bg-teal-950/70 text-teal-300 border-teal-800/80',
-  amber: 'bg-amber-950/70 text-amber-300 border-amber-800/80',
-  red: 'bg-red-950/70 text-red-300 border-red-800/80',
-  blue: 'bg-sky-950/70 text-sky-300 border-sky-800/80',
-  neutral: 'bg-slate-800/80 text-slate-300 border-slate-700',
+const TONE_STYLES: Record<Tone, { wrap: string; dot: string }> = {
+  teal: {
+    wrap: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
+    dot: 'bg-emerald-400',
+  },
+  amber: {
+    wrap: 'bg-amber-500/10 text-amber-300 border-amber-500/25',
+    dot: 'bg-amber-400',
+  },
+  red: {
+    wrap: 'bg-[#FF625D]/12 text-[#FF8A85] border-[#FF625D]/30',
+    dot: 'bg-[#FF625D]',
+  },
+  coral: {
+    wrap: 'bg-[#FF625D]/12 text-[#FF8A85] border-[#FF625D]/30',
+    dot: 'bg-[#FF625D]',
+  },
+  blue: {
+    wrap: 'bg-sky-500/10 text-sky-300 border-sky-500/25',
+    dot: 'bg-sky-400',
+  },
+  neutral: {
+    wrap: 'bg-[#252529] text-[#929299] border-[#303034]',
+    dot: 'bg-[#929299]',
+  },
 };
+
+export function AccessPilotMark({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M5 17.5L12 5l7 12.5-7-3.6-7 3.6Z"
+        stroke="#FF625D"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      <path d="M12 5v8.9" stroke="#F5F5F5" strokeOpacity="0.65" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="inline-flex items-center justify-center rounded border border-[#303034] bg-[#252529] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-[#929299]">
+      {children}
+    </kbd>
+  );
+}
 
 export function statusTone(status: string): Tone {
   const s = status.toLowerCase();
@@ -40,10 +86,12 @@ export function StatusBadge({
   tone?: Tone;
 }) {
   const resolved = tone ?? statusTone(label);
+  const style = TONE_STYLES[resolved];
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 text-[11px] font-mono font-medium uppercase tracking-wider border rounded ${TONE_STYLES[resolved]}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-mono font-medium uppercase tracking-wide border rounded-md ${style.wrap}`}
     >
+      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} aria-hidden="true" />
       {label}
     </span>
   );
@@ -64,22 +112,22 @@ export function Panel({
 }) {
   return (
     <motion.section
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.16, ease: 'easeOut' }}
-      className={`bg-[#111827] border border-[#1E293B] rounded-md ${className}`}
+      transition={{ duration: 0.14, ease: 'easeOut' }}
+      className={`bg-[#1D1D21] border border-[#303034] rounded-lg shadow-window ${className}`}
     >
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[#1E293B]">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[#303034]">
+          <div className="min-w-0">
             {title && (
-              <h2 className="text-sm font-semibold tracking-tight text-slate-100">
+              <h2 className="text-[13px] font-semibold tracking-tight text-[#F5F5F5] truncate">
                 {title}
               </h2>
             )}
-            {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-[12px] text-[#929299] mt-0.5 truncate">{subtitle}</p>}
           </div>
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+          {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
         </div>
       )}
       <div className="p-4">{children}</div>
@@ -100,26 +148,27 @@ export function MetricTile({
   tone?: Tone;
   icon?: React.ReactNode;
 }) {
-  const accent =
+  const bar =
     tone === 'teal'
-      ? 'border-l-teal-400'
+      ? 'bg-emerald-400'
       : tone === 'amber'
-        ? 'border-l-amber-400'
-        : tone === 'red'
-          ? 'border-l-red-400'
-          : 'border-l-slate-600';
+        ? 'bg-amber-400'
+        : tone === 'red' || tone === 'coral'
+          ? 'bg-[#FF625D]'
+          : tone === 'blue'
+            ? 'bg-sky-400'
+            : 'bg-[#424248]';
   return (
-    <div
-      className={`bg-[#111827] border border-[#1E293B] border-l-2 ${accent} rounded-md px-4 py-3`}
-    >
-      <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400">
-        <span>{label}</span>
-        {icon}
+    <div className="relative overflow-hidden bg-[#1D1D21] border border-[#303034] rounded-lg px-3.5 py-2.5 transition-colors duration-150 hover:bg-[#252529]/60">
+      <div className={`absolute inset-y-0 left-0 w-0.5 ${bar}`} aria-hidden="true" />
+      <div className="flex items-center justify-between text-[11px] font-medium text-[#929299]">
+        <span className="truncate">{label}</span>
+        {icon && <span className="text-[#929299] shrink-0">{icon}</span>}
       </div>
-      <div className="mt-1.5 text-2xl font-semibold text-slate-100 tabular-nums">
+      <div className="mt-1 text-lg font-semibold tracking-tight text-[#F5F5F5] tabular-nums">
         {value}
       </div>
-      {hint && <p className="mt-1 text-xs text-slate-400 truncate">{hint}</p>}
+      {hint && <p className="mt-0.5 text-[11px] text-[#929299] truncate">{hint}</p>}
     </div>
   );
 }
@@ -136,17 +185,18 @@ export function SectionHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[#1E293B]">
-      <div>
-        <div className="text-[11px] font-mono uppercase tracking-widest text-teal-400">
-          {eyebrow}
+    <div className="flex flex-wrap items-end justify-between gap-4 pb-3.5 border-b border-[#303034]">
+      <div className="min-w-0">
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#FF625D]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#FF625D]" aria-hidden="true" />
+          <span>{eyebrow}</span>
         </div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-100 mt-1">
+        <h1 className="text-lg font-semibold tracking-tight text-[#F5F5F5] mt-1">
           {title}
         </h1>
-        <p className="text-sm text-slate-400 mt-1 max-w-3xl">{description}</p>
+        <p className="text-[13px] text-[#929299] mt-0.5 max-w-3xl leading-relaxed">{description}</p>
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
     </div>
   );
 }
@@ -161,17 +211,17 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-red-950/40 border border-red-800/80 rounded-md text-xs text-red-200"
+      className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 bg-[#FF625D]/10 border border-[#FF625D]/35 rounded-lg text-xs text-[#FFB3B0]"
     >
-      <div className="flex items-center gap-2">
-        <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-        <span>{message}</span>
+      <div className="flex items-center gap-2 min-w-0">
+        <AlertTriangle className="w-4 h-4 text-[#FF625D] shrink-0" />
+        <span className="break-words">{message}</span>
       </div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="px-2.5 py-1 bg-red-900/60 hover:bg-red-800/80 border border-red-700 rounded text-red-100 font-medium"
+          className="px-2.5 py-1 bg-[#252529] hover:bg-[#303034] border border-[#303034] rounded-md text-[#F5F5F5] text-xs font-medium transition-colors duration-150 focus-ring"
         >
           Retry
         </button>
@@ -188,10 +238,10 @@ export function EmptyState({
   description: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-dashed border-[#243044] rounded-md bg-[#0E141F]">
-      <Inbox className="w-6 h-6 text-slate-500 mb-2" />
-      <div className="text-sm font-medium text-slate-300">{title}</div>
-      <div className="text-xs text-slate-400 mt-1 max-w-md">{description}</div>
+    <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-dashed border-[#303034] rounded-lg bg-[#111113]/60">
+      <Inbox className="w-5 h-5 text-[#6E6E77] mb-2" />
+      <div className="text-xs font-medium text-[#F5F5F5]">{title}</div>
+      <div className="text-[11px] text-[#929299] mt-1 max-w-md">{description}</div>
     </div>
   );
 }
@@ -205,20 +255,74 @@ export function JsonDisclosure({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="border border-[#1E293B] rounded bg-[#0D131F]">
+    <div className="border border-[#303034] rounded-md bg-[#111113]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-mono text-slate-300 hover:bg-[#161E2E]"
+        aria-expanded={open}
+        className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-mono text-[#929299] hover:text-[#F5F5F5] hover:bg-[#252529]/70 transition-colors duration-150 rounded-md focus-ring"
       >
         <span>{label}</span>
         {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
       </button>
       {open && (
-        <pre className="p-3 text-[11px] font-mono text-slate-300 overflow-x-auto border-t border-[#1E293B] max-h-64">
+        <pre className="p-3 text-[11px] font-mono text-[#F5F5F5]/90 overflow-x-auto border-t border-[#303034] max-h-64 leading-relaxed">
           {JSON.stringify(data, null, 2)}
         </pre>
       )}
+    </div>
+  );
+}
+
+export function CollapsibleSection({
+  title,
+  subtitle,
+  defaultOpen = false,
+  rightMeta,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  defaultOpen?: boolean;
+  rightMeta?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="border border-[#303034] rounded-lg bg-[#1D1D21] overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-[#252529]/60 transition-colors duration-150 focus-ring"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          {open ? (
+            <ChevronDown className="w-3.5 h-3.5 text-[#929299] shrink-0" />
+          ) : (
+            <ChevronRight className="w-3.5 h-3.5 text-[#929299] shrink-0" />
+          )}
+          <div className="min-w-0">
+            <span className="text-xs font-medium text-[#F5F5F5]">{title}</span>
+            {subtitle && <span className="ml-2 text-[11px] text-[#929299] hidden sm:inline">{subtitle}</span>}
+          </div>
+        </div>
+        {rightMeta && <div className="flex items-center gap-2 shrink-0">{rightMeta}</div>}
+      </button>
+      {open && <div className="border-t border-[#303034] p-3.5">{children}</div>}
+    </div>
+  );
+}
+
+export function SkeletonList({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-2" aria-busy="true" aria-label="Loading content">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div
+          key={i}
+          className="h-10 rounded-md bg-[#252529]/80 border border-[#303034]/60 animate-pulse"
+        />
+      ))}
     </div>
   );
 }

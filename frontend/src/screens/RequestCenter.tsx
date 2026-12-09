@@ -1,6 +1,13 @@
 import { Bot, CalendarDays, KeyRound, Play, ShieldCheck, Ticket as TicketIcon } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { EmptyState, ErrorBanner, Panel, SectionHeader, StatusBadge } from '../components/ui';
+import {
+  EmptyState,
+  ErrorBanner,
+  Panel,
+  SectionHeader,
+  SkeletonList,
+  StatusBadge,
+} from '../components/ui';
 import { ApiError, api, gatewayApi } from '../lib/api';
 import type {
   Employee,
@@ -18,13 +25,15 @@ import type {
 export function RequestCenter({
   token,
   user,
+  initialSubTab = 'access',
   onLaunchAgentPrompt,
 }: {
   token: string;
   user: Employee;
+  initialSubTab?: 'access' | 'leave' | 'ticket';
   onLaunchAgentPrompt: (prompt: string) => void;
 }) {
-  const [subTab, setSubTab] = useState<'access' | 'leave' | 'ticket'>('access');
+  const [subTab, setSubTab] = useState<'access' | 'leave' | 'ticket'>(initialSubTab);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,6 +70,10 @@ export function RequestCenter({
   const [tDesc, setTDesc] = useState('');
   const [ticketDraftKey, setTicketDraftKey] = useState(() => `ui-tkt-${crypto.randomUUID().slice(0, 12)}`);
   const submitLockRef = useRef(false);
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
 
   const load = async () => {
     setLoading(true);
@@ -213,22 +226,22 @@ export function RequestCenter({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <SectionHeader
         eyebrow="Employee Request Center"
         title="Access, Leave & Support Requests"
-        description="Submit governed requests directly to the Nexora Policy Backend or hand off to the autonomous TrueForge agent with Shadow preflight and HITL checkpoints."
+        description="Submit governed requests directly to the Nexora Policy Backend or hand off to the TrueForge AI agent with Shadow preflight and HITL checkpoints."
         actions={
-          <div className="flex items-center gap-1 bg-[#0B0F17] p-1 border border-[#1E293B] rounded">
+          <div className="flex items-center gap-1 rounded-lg border border-[#303034] bg-[#1D1D21] p-1">
             {(['access', 'leave', 'ticket'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setSubTab(tab)}
-                className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                className={`rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150 focus-ring ${
                   subTab === tab
-                    ? 'bg-[#161E2E] text-teal-300 border border-[#2B394F]'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#252529] text-[#F5F5F5] border border-[#303034]'
+                    : 'text-[#929299] hover:text-[#F5F5F5] border border-transparent'
                 }`}
               >
                 {tab === 'access' ? 'Access Request' : tab === 'leave' ? 'Leave Request' : 'IT Ticket'}
@@ -240,13 +253,13 @@ export function RequestCenter({
 
       {error && <ErrorBanner message={error} />}
       {notice && (
-        <div className="px-4 py-2.5 bg-teal-950/50 border border-teal-800 rounded text-xs font-mono text-teal-200">
+        <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-mono text-emerald-300">
           {notice}
         </div>
       )}
 
       {subTab === 'access' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <Panel
             className="lg:col-span-6"
             title="Request Enterprise Resource Access"
@@ -255,7 +268,7 @@ export function RequestCenter({
             <form onSubmit={submitAccessRequest} className="space-y-3.5 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Resource Type</label>
+                  <label className="block text-[11px] font-medium text-[#929299] mb-1">Resource Type</label>
                   <select
                     value={resType}
                     onChange={(e) => {
@@ -265,7 +278,7 @@ export function RequestCenter({
                       if (next === 'slack_channel' && channels[0]) setResId(channels[0].channel_name);
                       if (next === 'dashboard' && dashboards[0]) setResId(dashboards[0].slug);
                     }}
-                    className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100 text-xs"
+                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs focus:border-[#FF625D] focus:outline-none"
                   >
                     <option value="repo">Git Repository</option>
                     <option value="slack_channel">Slack Channel</option>
@@ -274,11 +287,11 @@ export function RequestCenter({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Target Resource</label>
+                  <label className="block text-[11px] font-medium text-[#929299] mb-1">Target Resource</label>
                   <select
                     value={resId}
                     onChange={(e) => setResId(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100 text-xs font-mono"
+                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs font-mono focus:border-[#FF625D] focus:outline-none"
                   >
                     {catalogOptions.map((opt) => (
                       <option key={opt} value={opt}>
@@ -291,49 +304,49 @@ export function RequestCenter({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Level</label>
+                  <label className="block text-[11px] font-medium text-[#929299] mb-1">Level</label>
                   <select
                     value={permLevel}
                     onChange={(e) => setPermLevel(e.target.value as 'read' | 'write' | 'admin')}
-                    className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100 text-xs"
+                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs focus:border-[#FF625D] focus:outline-none"
                   >
                     <option value="read">read</option>
                     <option value="write">write</option>
                     <option value="admin">admin</option>
                   </select>
                 </div>
-                <label className="flex items-center gap-2 text-xs text-slate-300 pb-2">
+                <label className="flex items-center gap-2 text-xs text-[#F5F5F5] pb-2">
                   <input
                     type="checkbox"
                     checked={isTemp}
                     onChange={(e) => setIsTemp(e.target.checked)}
-                    className="rounded border-[#2B394F] bg-[#0B0F17] text-teal-500"
+                    className="rounded border-[#303034] bg-[#111113] accent-[#FF625D]"
                   />
                   Temporary Access
                 </label>
                 {isTemp && (
                   <div>
-                    <label className="block text-xs font-mono text-slate-400 mb-1">Hours</label>
+                    <label className="block text-[11px] font-medium text-[#929299] mb-1">Hours</label>
                     <input
                       type="number"
                       min={1}
                       max={720}
                       value={durationHours}
                       onChange={(e) => setDurationHours(Number(e.target.value))}
-                      className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100 text-xs font-mono"
+                      className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs font-mono focus:border-[#FF625D] focus:outline-none"
                     />
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Business Justification</label>
+                <label className="block text-[11px] font-medium text-[#929299] mb-1">Business Justification</label>
                 <textarea
                   rows={2}
                   required
                   value={justification}
                   onChange={(e) => setJustification(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100 text-xs"
+                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs focus:border-[#FF625D] focus:outline-none"
                 />
               </div>
 
@@ -342,15 +355,15 @@ export function RequestCenter({
                   type="button"
                   disabled={busyAction}
                   onClick={() => void runShadowAndGuardian()}
-                  className="px-3 py-2 text-xs font-medium bg-[#161E2E] hover:bg-[#1E293B] border border-[#2B394F] rounded text-slate-200 flex items-center gap-1.5"
+                  className="px-3 py-2 text-xs font-medium bg-[#252529] hover:bg-[#303034] border border-[#303034] rounded-lg text-[#F5F5F5] flex items-center gap-1.5 transition-colors focus-ring"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   Run Shadow + Guardian Preflight
                 </button>
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-3 py-2 text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-slate-950 rounded flex items-center gap-1.5"
+                  className="px-3.5 py-2 text-xs font-semibold bg-[#FF625D] hover:opacity-95 text-white rounded-lg flex items-center gap-1.5 transition-opacity focus-ring"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
                   Submit Direct Request
@@ -362,45 +375,45 @@ export function RequestCenter({
                       `Grant me ${isTemp ? `temporary ${durationHours}h ` : 'permanent '}${permLevel} access to ${resType} \`${resId}\` with justification: "${justification}". Simulate impact, verify policies, request HITL approval, and produce Proof of Work.`,
                     )
                   }
-                  className="px-3 py-2 text-xs font-medium bg-sky-950/60 hover:bg-sky-900/70 border border-sky-800 text-sky-200 rounded flex items-center gap-1.5"
+                  className="px-3 py-2 text-xs font-medium bg-[#111113] hover:bg-[#252529] border border-[#303034] text-[#929299] hover:text-[#F5F5F5] rounded-lg flex items-center gap-1.5 transition-colors focus-ring"
                 >
-                  <Bot className="w-3.5 h-3.5" />
+                  <Bot className="w-3.5 h-3.5 text-[#FF625D]" />
                   Launch in TrueForge Agent
                 </button>
               </div>
             </form>
 
             {(shadowSim || guardianRev) && (
-              <div className="mt-4 pt-4 border-t border-[#1E293B] space-y-2 text-xs">
+              <div className="mt-4 pt-4 border-t border-[#303034] space-y-2 text-xs">
                 {shadowSim && (
-                  <div className="p-3 bg-[#0E141F] border border-[#1E293B] rounded space-y-1">
+                  <div className="p-3 bg-[#111113] border border-[#303034] rounded-lg space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-slate-300">{shadowSim.simulation_id}</span>
+                      <span className="font-mono text-[#F5F5F5]">{shadowSim.simulation_id}</span>
                       <StatusBadge
                         label={`Risk: ${shadowSim.privilege_escalation_risk ?? shadowSim.risk_level ?? 'unknown'} (${shadowSim.risk_score})`}
                       />
                     </div>
                     {shadowSim.policy_violations.length > 0 && (
-                      <p className="text-red-300">
+                      <p className="text-[#FF8A85]">
                         Violations: {shadowSim.policy_violations.map((v) => v.reason).join('; ')}
                       </p>
                     )}
                     {shadowSim.safer_alternatives.length > 0 && (
-                      <p className="text-teal-300 font-mono text-[11px]">
+                      <p className="text-emerald-300 font-mono text-[11px]">
                         Safer alternative: {JSON.stringify(shadowSim.safer_alternatives[0])}
                       </p>
                     )}
                   </div>
                 )}
                 {guardianRev && (
-                  <div className="p-3 bg-[#0E141F] border border-[#1E293B] rounded space-y-1">
+                  <div className="p-3 bg-[#111113] border border-[#303034] rounded-lg space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-slate-300">
+                      <span className="font-mono text-[#F5F5F5]">
                         {guardianRev.review_code} · {guardianRev.trueforge_agent_name}
                       </span>
                       <StatusBadge label={guardianRev.recommendation} />
                     </div>
-                    <p className="text-slate-400">{guardianRev.reasons.join(' ')}</p>
+                    <p className="text-[#929299]">{guardianRev.reasons.join(' ')}</p>
                   </div>
                 )}
               </div>
@@ -413,25 +426,25 @@ export function RequestCenter({
             subtitle="Live SQLite records scoped to active session"
           >
             {loading ? (
-              <p className="text-xs text-slate-400">Loading grants...</p>
+              <SkeletonList rows={4} />
             ) : grants.length === 0 ? (
               <EmptyState title="No permission grants" description="No active or historical grants found." />
             ) : (
-              <div className="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+              <div className="divide-y divide-[#26262B] max-h-[430px] overflow-y-auto pr-1">
                 {grants.map((g) => (
                   <div
                     key={g.id}
-                    className="p-3 bg-[#0E141F] border border-[#1E293B] rounded flex items-start justify-between gap-3"
+                    className="py-2.5 flex items-start justify-between gap-3"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-medium text-slate-100">
+                        <span className="text-xs font-mono font-medium text-[#F5F5F5]">
                           {g.resource_type}:{g.resource_id}
                         </span>
                         <StatusBadge label={g.permission_level} tone="blue" />
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-1">{g.justification}</p>
-                      <p className="text-[11px] font-mono text-slate-500 mt-1">
+                      <p className="text-[11px] text-[#929299] mt-1">{g.justification}</p>
+                      <p className="text-[11px] font-mono text-[#6E6E77] mt-0.5">
                         {g.is_temporary && g.expires_at
                           ? `Expires ${new Date(g.expires_at).toLocaleString()}`
                           : 'Standing grant'}{' '}
@@ -448,7 +461,7 @@ export function RequestCenter({
       )}
 
       {subTab === 'leave' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <Panel
             className="lg:col-span-5"
             title="Submit Leave Request"
@@ -456,11 +469,11 @@ export function RequestCenter({
           >
             <form onSubmit={submitLeaveForm} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-mono text-slate-400 mb-1">Leave Type</label>
+                <label className="block font-medium text-[#929299] mb-1">Leave Type</label>
                 <select
                   value={leaveType}
                   onChange={(e) => setLeaveType(e.target.value as 'annual' | 'sick' | 'casual')}
-                  className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100"
+                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
                 >
                   <option value="annual">annual</option>
                   <option value="sick">sick</option>
@@ -469,39 +482,39 @@ export function RequestCenter({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-mono text-slate-400 mb-1">Start Date</label>
+                  <label className="block font-medium text-[#929299] mb-1">Start Date</label>
                   <input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100 font-mono"
+                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] font-mono focus:border-[#FF625D] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-slate-400 mb-1">End Date</label>
+                  <label className="block font-medium text-[#929299] mb-1">End Date</label>
                   <input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100 font-mono"
+                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] font-mono focus:border-[#FF625D] focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block font-mono text-slate-400 mb-1">Reason</label>
+                <label className="block font-medium text-[#929299] mb-1">Reason</label>
                 <textarea
                   rows={2}
                   required
                   value={leaveReason}
                   onChange={(e) => setLeaveReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100"
+                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
                 />
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-3 py-2 bg-teal-600 hover:bg-teal-500 text-slate-950 font-semibold rounded flex items-center gap-1.5"
+                  className="px-3.5 py-2 bg-[#FF625D] hover:opacity-95 text-white font-semibold rounded-lg flex items-center gap-1.5 focus-ring"
                 >
                   <CalendarDays className="w-3.5 h-3.5" /> Submit Leave Request
                 </button>
@@ -512,9 +525,9 @@ export function RequestCenter({
                       `Check my leave balance and POL-HR-LEAVE policy, simulate and submit a ${leaveType} leave request from ${startDate} to ${endDate} for "${leaveReason}", obtain HITL approval, verify balance update, and generate Proof of Work.`,
                     )
                   }
-                  className="px-3 py-2 bg-sky-950/60 hover:bg-sky-900/70 border border-sky-800 text-sky-200 rounded flex items-center gap-1.5"
+                  className="px-3 py-2 bg-[#252529] hover:bg-[#303034] border border-[#303034] text-[#F5F5F5] rounded-lg flex items-center gap-1.5 focus-ring"
                 >
-                  <Play className="w-3.5 h-3.5" /> Run Autonomous Leave Workflow
+                  <Play className="w-3.5 h-3.5 text-[#FF625D]" /> Run Autonomous Leave Workflow
                 </button>
               </div>
             </form>
@@ -525,16 +538,16 @@ export function RequestCenter({
             title="Leave Balances & Request History"
             subtitle="Authoritative HR leave ledger"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
               {balances.map((b) => (
-                <div key={b.id} className="p-3 bg-[#0E141F] border border-[#1E293B] rounded">
-                  <div className="text-[11px] font-mono uppercase text-slate-400">
+                <div key={b.id} className="p-3 bg-[#111113] border border-[#303034] rounded-lg">
+                  <div className="text-[11px] font-mono uppercase text-[#929299]">
                     {b.leave_type} ({b.year})
                   </div>
-                  <div className="text-lg font-semibold text-slate-100 tabular-nums mt-1">
+                  <div className="text-lg font-semibold text-[#F5F5F5] tabular-nums mt-0.5">
                     {b.remaining_days}d left
                   </div>
-                  <div className="text-[11px] text-slate-500 font-mono">
+                  <div className="text-[11px] text-[#6E6E77] font-mono">
                     Used {b.used_days} · Pending {b.pending_days}
                   </div>
                 </div>
@@ -543,17 +556,17 @@ export function RequestCenter({
             {leaveReqs.length === 0 ? (
               <EmptyState title="No leave requests" description="Submitted leave requests appear here." />
             ) : (
-              <div className="space-y-2 max-h-64 overflow-y-auto">
+              <div className="divide-y divide-[#26262B] max-h-64 overflow-y-auto">
                 {leaveReqs.map((lr) => (
                   <div
                     key={lr.id}
-                    className="p-2.5 bg-[#0E141F] border border-[#1E293B] rounded flex items-center justify-between text-xs"
+                    className="py-2.5 flex items-center justify-between text-xs gap-3"
                   >
-                    <div>
-                      <span className="font-mono text-slate-200">
+                    <div className="min-w-0">
+                      <span className="font-mono text-[#F5F5F5]">
                         {lr.leave_type.toUpperCase()} · {lr.start_date} → {lr.end_date} ({lr.days_requested}d)
                       </span>
-                      <p className="text-slate-400 text-[11px]">{lr.reason}</p>
+                      <p className="text-[#929299] text-[11px] truncate">{lr.reason}</p>
                     </div>
                     <StatusBadge label={lr.status} />
                   </div>
@@ -565,7 +578,7 @@ export function RequestCenter({
       )}
 
       {subTab === 'ticket' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <Panel
             className="lg:col-span-5"
             title="Create IT Helpdesk Ticket"
@@ -574,11 +587,11 @@ export function RequestCenter({
             <form onSubmit={submitTicketForm} className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-mono text-slate-400 mb-1">Category</label>
+                  <label className="block font-medium text-[#929299] mb-1">Category</label>
                   <select
                     value={tCat}
                     onChange={(e) => setTCat(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100"
+                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
                   >
                     <option value="vpn_network">vpn_network</option>
                     <option value="mfa_sso">mfa_sso</option>
@@ -589,11 +602,11 @@ export function RequestCenter({
                   </select>
                 </div>
                 <div>
-                  <label className="block font-mono text-slate-400 mb-1">Priority</label>
+                  <label className="block font-medium text-[#929299] mb-1">Priority</label>
                   <select
                     value={tPrio}
                     onChange={(e) => setTPrio(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100"
+                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
                   >
                     <option value="low">low</option>
                     <option value="medium">medium</option>
@@ -605,7 +618,7 @@ export function RequestCenter({
                 </div>
               </div>
               <div>
-                <label className="block font-mono text-slate-400 mb-1">Title</label>
+                <label className="block font-medium text-[#929299] mb-1">Title</label>
                 <input
                   type="text"
                   required
@@ -613,11 +626,11 @@ export function RequestCenter({
                   value={tTitle}
                   onChange={(e) => setTTitle(e.target.value)}
                   placeholder="Concise summary of issue..."
-                  className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100"
+                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] placeholder:text-[#6E6E77] focus:border-[#FF625D] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block font-mono text-slate-400 mb-1">Description</label>
+                <label className="block font-medium text-[#929299] mb-1">Description</label>
                 <textarea
                   rows={3}
                   required
@@ -625,13 +638,13 @@ export function RequestCenter({
                   value={tDesc}
                   onChange={(e) => setTDesc(e.target.value)}
                   placeholder="Include symptoms, error codes, or affected service..."
-                  className="w-full px-3 py-2 bg-[#0B0F17] border border-[#2B394F] rounded text-slate-100"
+                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] placeholder:text-[#6E6E77] focus:border-[#FF625D] focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
                 disabled={busyAction}
-                className="px-3 py-2 bg-teal-600 hover:bg-teal-500 text-slate-950 font-semibold rounded flex items-center gap-1.5"
+                className="px-3.5 py-2 bg-[#FF625D] hover:opacity-95 text-white font-semibold rounded-lg flex items-center gap-1.5 focus-ring"
               >
                 <TicketIcon className="w-3.5 h-3.5" /> Submit IT Ticket
               </button>
@@ -643,23 +656,25 @@ export function RequestCenter({
             title="Ticket Queue"
             subtitle="Scoped to your role and ownership"
           >
-            {tickets.length === 0 ? (
+            {loading ? (
+              <SkeletonList rows={4} />
+            ) : tickets.length === 0 ? (
               <EmptyState title="No tickets visible" description="Submitted tickets will appear here." />
             ) : (
-              <div className="space-y-2 max-h-80 overflow-y-auto">
+              <div className="divide-y divide-[#26262B] max-h-80 overflow-y-auto">
                 {tickets.map((t) => (
                   <div
                     key={t.id}
-                    className="p-3 bg-[#0E141F] border border-[#1E293B] rounded flex items-start justify-between gap-3 text-xs"
+                    className="py-2.5 flex items-start justify-between gap-3 text-xs"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-teal-300">{t.ticket_code}</span>
-                        <span className="font-medium text-slate-100">{t.title}</span>
+                        <span className="font-mono text-[#FF8A85]">{t.ticket_code}</span>
+                        <span className="font-medium text-[#F5F5F5] truncate">{t.title}</span>
                       </div>
-                      <p className="text-slate-400 text-[11px] mt-1">{t.description}</p>
+                      <p className="text-[#929299] text-[11px] mt-0.5 line-clamp-2">{t.description}</p>
                     </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <StatusBadge label={t.status} />
                       <StatusBadge label={t.priority} />
                     </div>

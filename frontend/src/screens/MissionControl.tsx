@@ -4,8 +4,14 @@ import {
   Activity,
   AlertTriangle,
   Bot,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Download,
   GitBranch,
+  History,
   Layers,
   Play,
   Plus,
@@ -22,13 +28,12 @@ import {
   EmptyState,
   ErrorBanner,
   JsonDisclosure,
-  MetricTile,
-  Panel,
   SectionHeader,
+  SkeletonList,
   StatusBadge,
   statusTone,
 } from '../components/ui';
-import { api, gatewayApi, streamGatewayTurn, subscribeGatewayTurn } from '../lib/api';
+import { api, downloadReport, gatewayApi, streamGatewayTurn, subscribeGatewayTurn } from '../lib/api';
 import type {
   Employee,
   EnvironmentInfo,
@@ -45,6 +50,7 @@ interface MissionControlProps {
   onConsumeInitialPrompt?: () => void;
   onOpenGraph: (sessionId?: string) => void;
   onOpenApprovals: () => void;
+  onOpenTimeMachine?: () => void;
 }
 
 type StreamState = 'idle' | 'streaming' | 'paused_hitl' | 'disconnected' | 'completed' | 'error';
@@ -116,7 +122,7 @@ function summarizeEvent(ev: GatewayStreamEvent): {
   title: string;
   detail: string;
   tone: 'teal' | 'amber' | 'red' | 'neutral' | 'blue';
-  icon: 'bot' | 'tool' | 'shield' | 'layers' | 'warn';
+  kind: 'user' | 'assistant' | 'step' | 'tool' | 'shield' | 'warn';
 } {
   const d = ev.data;
   const type = ev.eventType;
@@ -129,7 +135,7 @@ function summarizeEvent(ev: GatewayStreamEvent): {
       title: `HITL Pause Required: ${tool}`,
       detail: `Policy ${policy} requires explicit human approval by ${role}. Execution halted before backend mutation.`,
       tone: 'amber',
-      icon: 'shield',
+      kind: 'shield',
     };
   }
   if (type === 'firewall.bridge_denied' || type === 'gateway.error') {
@@ -137,7 +143,7 @@ function summarizeEvent(ev: GatewayStreamEvent): {
       title: type === 'firewall.bridge_denied' ? 'Policy Firewall Denied Action' : 'Gateway Runtime Error',
       detail: String(d.reason ?? d.message ?? d.error ?? 'Operation blocked or failed.'),
       tone: 'red',
-      icon: 'warn',
+      kind: 'warn',
     };
   }
   if (type === 'user.message') {
@@ -145,7 +151,7 @@ function summarizeEvent(ev: GatewayStreamEvent): {
       title: 'Operator Instruction',
       detail: extractTextField(d) || 'User message dispatched.',
       tone: 'neutral',
-      icon: 'layers',
+      kind: 'user',
     };
   }
   if (
@@ -155,23 +161,23 @@ function summarizeEvent(ev: GatewayStreamEvent): {
   ) {
     const agent = String(d.agentName ?? d.subagent ?? d.role ?? d.threadId ?? 'specialist-thread');
     return {
-      title: `Sub-Agent Thread Active: ${agent}`,
-      detail: String(d.goal ?? d.task ?? d.message ?? 'TrueForge child thread spawned.'),
+      title: `Sub-Agent Delegation: ${agent}`,
+      detail: String(d.goal ?? d.task ?? d.message ?? 'TrueForge child specialist spawned.'),
       tone: 'blue',
-      icon: 'bot',
+      kind: 'step',
     };
   }
   if (type.includes('compaction')) {
     return {
       title: type.includes('finished') ? 'Context Compaction Complete' : 'Context Compaction Started',
-      detail: String(d.summary ?? d.reason ?? 'Native TrueForge context window hygiene active.'),
+      detail: String(d.summary ?? d.reason ?? 'Native TrueForge context hygiene active.'),
       tone: 'blue',
-      icon: 'layers',
+      kind: 'step',
     };
   }
   if (type === 'tool.response' || type === 'tool.result' || d.toolName || d.tool_name) {
     const toolName = String(d.toolName ?? d.tool_name ?? 'mcp_tool');
-    const ok = d.isError === true || d.error ? false : true;
+    const ok = !(d.isError === true || d.error);
     const preview =
       typeof d.output === 'string'
         ? d.output
@@ -182,9 +188,9 @@ function summarizeEvent(ev: GatewayStreamEvent): {
             : 'Structured bounded MCP result received.';
     return {
       title: `Tool Response: ${toolName}`,
-      detail: preview.slice(0, 260),
+      detail: preview.slice(0, 320),
       tone: ok ? 'teal' : 'red',
-      icon: 'tool',
+      kind: 'tool',
     };
   }
   if (type === 'model.message' || d.message || d.content || d.text || d.toolCalls || d.tool_calls) {
@@ -196,21 +202,25 @@ function summarizeEvent(ev: GatewayStreamEvent): {
     const text = extractTextField(d);
     if (toolCalls.length > 0) {
       const names = toolCalls
-        .map((c) => (typeof c === 'object' && c ? String((c as Record<string, unknown>).name ?? (c as Record<string, unknown>).toolName ?? 'tool') : 'tool'))
+        .map((c) =>
+          typeof c === 'object' && c
+            ? String((c as Record<string, unknown>).name ?? (c as Record<string, unknown>).toolName ?? 'tool')
+            : 'tool',
+        )
         .join(', ');
       return {
-        title: `Agent Proposed Tool Invocation (${toolCalls.length})`,
-        detail: `Calling ${names}${text ? ` — ${text.slice(0, 140)}` : ''}`,
+        title: `MCP Tool Invocation (${toolCalls.length}): ${names}`,
+        detail: text ? text : `Dispatching ${names} via TrueForge MCP runtime.`,
         tone: 'blue',
-        icon: 'tool',
+        kind: 'tool',
       };
     }
     if (text) {
       return {
         title: 'Orchestrator Response',
-        detail: text.slice(0, 320),
+        detail: text,
         tone: 'teal',
-        icon: 'bot',
+        kind: 'assistant',
       };
     }
   }
@@ -219,7 +229,7 @@ function summarizeEvent(ev: GatewayStreamEvent): {
       title: 'TrueForge Turn Completed',
       detail: String(d.status ?? 'Turn stream finished cleanly.'),
       tone: 'teal',
-      icon: 'bot',
+      kind: 'assistant',
     };
   }
 
@@ -227,7 +237,7 @@ function summarizeEvent(ev: GatewayStreamEvent): {
     title: type,
     detail: String(d.status ?? d.turnId ?? d.sessionId ?? 'Sanitized runtime telemetry event.'),
     tone: 'neutral',
-    icon: 'layers',
+    kind: 'step',
   };
 }
 
@@ -239,6 +249,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
   onConsumeInitialPrompt,
   onOpenGraph,
   onOpenApprovals,
+  onOpenTimeMachine,
 }) => {
   const [sessions, setSessions] = useState<GatewaySession[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
@@ -254,9 +265,11 @@ export const MissionControl: React.FC<MissionControlProps> = ({
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [busyDecision, setBusyDecision] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showAllTelemetry, setShowAllTelemetry] = useState(true);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   const streamAbortRef = useRef<AbortController | null>(null);
-  const timelineEndRef = useRef<HTMLDivElement | null>(null);
+  const feedContainerRef = useRef<HTMLDivElement | null>(null);
   const skipHistorySessionRef = useRef<string | null>(null);
   const sendLockRef = useRef(false);
   const decisionLockRef = useRef<Set<string>>(new Set());
@@ -314,11 +327,16 @@ export const MissionControl: React.FC<MissionControlProps> = ({
         api.listBridges(token),
       ]);
       const list = sessRes.data ?? [];
-      setSessions(list);
+      setSessions((prev) => {
+        const merged = new Map<string, GatewaySession>();
+        list.forEach((item) => merged.set(item.id, item));
+        prev.forEach((item) => {
+          if (!merged.has(item.id)) merged.set(item.id, item);
+        });
+        return Array.from(merged.values());
+      });
       setBridges(bridgeRows);
-      if (!selectedSessionId && list.length > 0) {
-        setSelectedSessionId(list[0].id);
-      }
+      setSelectedSessionId((curr) => curr || (list[0]?.id ?? ''));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reach TrueForge Gateway.');
     } finally {
@@ -353,7 +371,6 @@ export const MissionControl: React.FC<MissionControlProps> = ({
         setEvents(normalized);
         setBridges(bridgeRows);
 
-        // Extract latest authoritative turnId & event id for seamless reconnect
         let recoveredTurn: string | null = null;
         let recoveredEventId: string | undefined;
         normalized.forEach((ev) => {
@@ -382,8 +399,9 @@ export const MissionControl: React.FC<MissionControlProps> = ({
   }, [selectedSessionId, token]);
 
   useEffect(() => {
-    if (typeof timelineEndRef.current?.scrollIntoView === 'function') {
-      timelineEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    const el = feedContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
     }
   }, [events.length]);
 
@@ -547,7 +565,6 @@ export const MissionControl: React.FC<MissionControlProps> = ({
   const handleReconnect = async () => {
     if (!selectedSessionId) return;
     setError(null);
-    // Always sync authoritative persisted events + bridge state first
     try {
       const [evRes, bridgeRows] = await Promise.all([
         gatewayApi.getSessionEvents(token, selectedSessionId),
@@ -635,26 +652,71 @@ export const MissionControl: React.FC<MissionControlProps> = ({
     }
   };
 
+  const handleCopyText = async (text: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIdx(idx);
+      setTimeout(() => setCopiedIdx(null), 1500);
+    } catch {
+      // Clipboard blocked in headless mode cleanly
+    }
+  };
+
+  const handleExportConversation = () => {
+    const lines = [
+      `# AccessPilot AI 2.0 — Session Transcript`,
+      `- Session: \`${selectedSessionId || 'new'}\``,
+      `- Actor: ${user.full_name} (${user.employee_code}, ${user.role})`,
+      `- Stream State: \`${streamState}\``,
+      `- Exported: ${new Date().toISOString()}`,
+      '',
+      ...events.map((ev) => {
+        const s = summarizeEvent(ev);
+        return `### [${new Date(ev.receivedAt).toLocaleTimeString()}] ${s.title} (\`${ev.eventType}\`)\n${s.detail}\n`;
+      }),
+    ].join('\n');
+    downloadReport(`session-${selectedSessionId || 'transcript'}.md`, lines, 'text/markdown');
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
-        eyebrow="TrueForge Live Runtime"
+        eyebrow="AI Conversation Workspace"
         title="Agent Mission Control"
-        description="Real-time SSE execution telemetry, specialist sub-agent threads, Policy Firewall pauses, and controlled fault testing."
+        description="Conversational TrueForge workspace with progressive execution timeline, specialist sub-agent threads, HITL checkpoints, and fault testing."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenTimeMachine && (
+              <button
+                type="button"
+                onClick={onOpenTimeMachine}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] transition-colors hover:border-[#424248] hover:text-[#F5F5F5] focus-ring"
+              >
+                <History className="h-3.5 w-3.5" />
+                Time Machine
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onOpenGraph(selectedSessionId || undefined)}
-              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-3 py-1.5 text-xs font-medium text-text-primary transition hover:border-accent-teal focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] transition-colors hover:border-[#FF625D]/60 focus-ring"
             >
-              <GitBranch className="h-3.5 w-3.5 text-accent-teal" />
+              <GitBranch className="h-3.5 w-3.5 text-[#FF625D]" />
               Open Execution Graph
             </button>
             <button
               type="button"
+              onClick={handleExportConversation}
+              disabled={events.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] transition-colors hover:text-[#F5F5F5] disabled:opacity-40 focus-ring"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Transcript
+            </button>
+            <button
+              type="button"
               onClick={() => void loadSessionsAndBridges()}
-              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:text-text-primary focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] transition-colors hover:text-[#F5F5F5] focus-ring"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Sync
@@ -665,51 +727,68 @@ export const MissionControl: React.FC<MissionControlProps> = ({
 
       {error && <ErrorBanner message={error} onRetry={() => void loadSessionsAndBridges()} />}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <MetricTile
-          label="Stream Status"
-          value={streamState.toUpperCase()}
-          tone={streamState === 'paused_hitl' ? 'amber' : streamState === 'error' ? 'red' : 'teal'}
-          icon={<Activity className="h-4 w-4" />}
-        />
-        <MetricTile label="Sanitized Events" value={metrics.eventsCount} icon={<Terminal className="h-4 w-4" />} />
-        <MetricTile
-          label="Sub-Agent Threads"
-          value={metrics.subagentsCount}
-          tone="blue"
-          icon={<Bot className="h-4 w-4" />}
-        />
-        <MetricTile label="Tool Calls" value={metrics.toolCalls} icon={<Wrench className="h-4 w-4" />} />
-        <MetricTile
-          label="HITL Pending"
-          value={metrics.pendingHitl}
-          tone={metrics.pendingHitl > 0 ? 'amber' : 'neutral'}
-          hint={metrics.compactions > 0 ? `${metrics.compactions} compaction event(s)` : undefined}
-          icon={<ShieldAlert className="h-4 w-4" />}
-        />
+      {/* Compact Runtime Telemetry Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#303034] bg-[#1D1D21] px-3.5 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Activity className="h-3.5 w-3.5 text-[#FF625D]" />
+            <span className="text-[#929299]">Stream:</span>
+            <StatusBadge
+              label={streamState.toUpperCase()}
+              tone={streamState === 'paused_hitl' ? 'amber' : streamState === 'error' ? 'red' : 'teal'}
+            />
+          </div>
+          <span className="font-mono text-[11px] text-[#929299]">
+            <Terminal className="mr-1 inline h-3 w-3 text-[#6E6E77]" />
+            Events <strong className="text-[#F5F5F5]">{metrics.eventsCount}</strong>
+          </span>
+          <span className="font-mono text-[11px] text-[#929299]">
+            <Bot className="mr-1 inline h-3 w-3 text-sky-400" />
+            Sub-Agents <strong className="text-[#F5F5F5]">{metrics.subagentsCount}</strong>
+          </span>
+          <span className="font-mono text-[11px] text-[#929299]">
+            <Wrench className="mr-1 inline h-3 w-3 text-[#929299]" />
+            Tool Calls <strong className="text-[#F5F5F5]">{metrics.toolCalls}</strong>
+          </span>
+          <span className="font-mono text-[11px] text-[#929299]">
+            <ShieldAlert className="mr-1 inline h-3 w-3 text-amber-400" />
+            HITL Pending <strong className="text-[#F5F5F5]">{metrics.pendingHitl}</strong>
+            {metrics.compactions > 0 ? ` · ${metrics.compactions} compact` : ''}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowAllTelemetry((v) => !v)}
+          className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#252529] px-2 py-1 text-[11px] text-[#929299] hover:text-[#F5F5F5] focus-ring"
+        >
+          {showAllTelemetry ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+          {showAllTelemetry ? 'Full Execution Timeline' : 'Conversation Only'}
+        </button>
       </div>
 
+      {/* Main Two-Column Raycast Workspace */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        {/* Session selector sidebar */}
-        <Panel
-          title="TrueForge Sessions"
-          subtitle="Scoped to your authenticated user/role"
-          className="xl:col-span-4"
-        >
-          <div className="space-y-3">
-            <div className="flex gap-2">
+        {/* Sessions Sidebar */}
+        <section className="xl:col-span-3 rounded-lg border border-[#303034] bg-[#1D1D21] flex flex-col overflow-hidden">
+          <div className="border-b border-[#303034] px-3.5 py-2.5">
+            <h2 className="text-xs font-semibold text-[#F5F5F5]">TrueForge Sessions</h2>
+            <p className="text-[11px] text-[#929299]">Scoped to {user.employee_code}</p>
+          </div>
+          <div className="p-3 space-y-2.5 flex-1">
+            <div className="flex gap-1.5">
               <input
                 type="text"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="New session title..."
                 aria-label="New session title"
-                className="flex-1 rounded border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-ring"
+                className="min-w-0 flex-1 rounded-md border border-[#303034] bg-[#111113] px-2.5 py-1.5 text-xs text-[#F5F5F5] placeholder:text-[#6E6E77] focus:border-[#FF625D] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => void handleCreateSession()}
-                className="inline-flex items-center gap-1 rounded bg-accent-teal px-2.5 py-1.5 text-xs font-semibold text-surface-base transition hover:opacity-90 focus-ring"
+                className="inline-flex items-center gap-1 rounded-md bg-[#FF625D] px-2.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-95 focus-ring"
               >
                 <Plus className="h-3.5 w-3.5" />
                 New
@@ -717,14 +796,14 @@ export const MissionControl: React.FC<MissionControlProps> = ({
             </div>
 
             {loadingSessions ? (
-              <p className="text-xs text-text-muted">Loading gateway sessions...</p>
+              <SkeletonList rows={4} />
             ) : sessions.length === 0 ? (
               <EmptyState
                 title="No TrueForge sessions"
-                description="Create a session or submit a prompt to launch the AccessPilot orchestrator."
+                description="Send a message below or click New to start a session."
               />
             ) : (
-              <div className="max-h-[430px] space-y-1.5 overflow-y-auto pr-1">
+              <div className="max-h-[500px] space-y-1 overflow-y-auto pr-0.5">
                 {sessions.map((s) => {
                   const selected = s.id === selectedSessionId;
                   return (
@@ -732,39 +811,46 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                       key={s.id}
                       type="button"
                       onClick={() => setSelectedSessionId(s.id)}
-                      className={`w-full rounded border px-3 py-2 text-left transition focus-ring ${
+                      className={`w-full rounded-lg border px-2.5 py-2 text-left transition-all duration-150 focus-ring ${
                         selected
-                          ? 'border-accent-teal bg-surface-elevated'
-                          : 'border-border-subtle bg-surface-base/60 hover:border-border-default'
+                          ? 'border-[#FF625D]/60 bg-[#252529]'
+                          : 'border-transparent bg-transparent hover:bg-[#252529]/60'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-semibold text-text-primary">
+                        <span className="truncate text-xs font-medium text-[#F5F5F5]">
                           {s.title || 'AccessPilot Session'}
                         </span>
-                        {selected && <StatusBadge label="ACTIVE" tone="teal" />}
+                        {selected && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#FF625D] shrink-0" aria-label="ACTIVE" />
+                        )}
                       </div>
-                      <p className="mt-1 truncate font-mono text-[11px] text-text-muted">{s.id}</p>
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-[#6E6E77]">{s.id}</p>
                     </button>
                   );
                 })}
               </div>
             )}
           </div>
-        </Panel>
+        </section>
 
-        {/* Live Telemetry & Stream Console */}
-        <Panel
-          title="Live Orchestrator & Sub-Agent Stream"
-          subtitle={selectedSessionId ? `Session: ${selectedSessionId}` : 'Select or create a session'}
-          className="xl:col-span-8"
-          actions={
+        {/* Conversational Stream & Prompt Composer */}
+        <section className="xl:col-span-9 rounded-lg border border-[#303034] bg-[#1D1D21] flex flex-col overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#303034] px-4 py-2.5">
+            <div className="min-w-0">
+              <h2 className="text-xs font-semibold text-[#F5F5F5]">
+                Live Orchestrator &amp; Sub-Agent Stream
+              </h2>
+              <p className="font-mono text-[11px] text-[#929299] truncate">
+                {selectedSessionId ? `Session: ${selectedSessionId}` : 'Select or create a session'}
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {streamState === 'streaming' ? (
                 <button
                   type="button"
                   onClick={handleDisconnect}
-                  className="inline-flex items-center gap-1 rounded border border-status-amber/40 bg-status-amber/10 px-2.5 py-1 text-[11px] font-medium text-status-amber focus-ring"
+                  className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-300 focus-ring"
                 >
                   <WifiOff className="h-3 w-3" />
                   Disconnect SSE
@@ -774,7 +860,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                   <button
                     type="button"
                     onClick={handleReconnect}
-                    className="inline-flex items-center gap-1 rounded border border-accent-teal/40 bg-accent-teal/10 px-2.5 py-1 text-[11px] font-medium text-accent-teal focus-ring"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:border-emerald-500/50 focus-ring"
                   >
                     <Wifi className="h-3 w-3" />
                     Reconnect Turn
@@ -785,179 +871,215 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCancelRun()}
-                  className="inline-flex items-center gap-1 rounded border border-status-red/40 bg-status-red/10 px-2.5 py-1 text-[11px] font-medium text-status-red focus-ring"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1 text-[11px] font-medium text-[#FF625D] hover:border-[#FF625D]/60 focus-ring"
                 >
                   <Square className="h-3 w-3" />
                   Cancel
                 </button>
               )}
             </div>
-          }
-        >
-          {/* Pending HITL Bridge Alert Banner */}
-          {sessionPendingBridges.length > 0 && (
-            <div className="mb-4 space-y-2">
-              {sessionPendingBridges.map((bridge) => {
-                const isSelf = bridge.requester_id === user.id;
-                const roleMismatch = user.role !== bridge.required_role;
-                const canDecide = !isSelf && !roleMismatch;
-                return (
-                  <div
-                    key={bridge.id}
-                    className="rounded border border-status-amber/40 bg-status-amber/10 p-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <ShieldAlert className="h-4 w-4 text-status-amber" />
-                        <span className="text-xs font-semibold text-text-primary">
-                          Native TrueForge Approval Pause — {bridge.mcp_server}.{bridge.tool_name}
-                        </span>
-                      </div>
-                      <StatusBadge label={`REQUIRED: ${bridge.required_role.toUpperCase()}`} tone="amber" />
-                    </div>
-                    <p className="mt-1.5 text-xs text-text-secondary">
-                      Resource <span className="font-mono text-text-primary">{bridge.resource_type}:{bridge.resource_id}</span>{' '}
-                      • Policy <span className="font-mono text-text-primary">{bridge.policy_code}</span> ({bridge.policy_version})
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      {canDecide ? (
-                        <>
-                          <button
-                            type="button"
-                            disabled={busyDecision === bridge.id}
-                            onClick={() => void handleInlineBridgeDecision(bridge, 'approved')}
-                            className="inline-flex items-center gap-1 rounded bg-accent-teal px-2.5 py-1 text-xs font-semibold text-surface-base disabled:opacity-50 focus-ring"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Approve & Resume Turn
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyDecision === bridge.id}
-                            onClick={() => void handleInlineBridgeDecision(bridge, 'rejected')}
-                            className="inline-flex items-center gap-1 rounded border border-status-red/50 bg-status-red/15 px-2.5 py-1 text-xs font-semibold text-status-red disabled:opacity-50 focus-ring"
-                          >
-                            Reject
-                          </button>
-                        </>
-                      ) : (
-                        <span className="text-[11px] font-medium text-status-amber">
-                          {isSelf
-                            ? 'Self-approval blocked by Policy Firewall.'
-                            : `Waiting for ${bridge.required_role} review.`}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={onOpenApprovals}
-                        className="ml-auto text-[11px] font-medium text-accent-teal hover:underline"
-                      >
-                        Open Approval Center →
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Event stream container */}
-          <div className="mb-4 max-h-[380px] space-y-2 overflow-y-auto rounded border border-border-subtle bg-surface-base p-3">
-            {loadingHistory ? (
-              <p className="text-xs text-text-muted">Fetching sanitized session timeline...</p>
-            ) : events.length === 0 ? (
-              <EmptyState
-                title="Awaiting prompt"
-                description="Send an IT/HR access, onboarding, leave, or incident diagnosis instruction to start live orchestration."
-              />
-            ) : (
-              events.map((ev, index) => {
-                const summary = summarizeEvent(ev);
-                return (
-                  <motion.div
-                    key={`${ev.id ?? 'ev'}-${index}`}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.14 }}
-                    className="rounded border border-border-subtle bg-surface-panel p-2.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        {summary.icon === 'bot' && <Bot className="h-3.5 w-3.5 text-accent-teal" />}
-                        {summary.icon === 'tool' && <Wrench className="h-3.5 w-3.5 text-status-blue" />}
-                        {summary.icon === 'shield' && <ShieldCheck className="h-3.5 w-3.5 text-status-amber" />}
-                        {summary.icon === 'layers' && <Layers className="h-3.5 w-3.5 text-text-secondary" />}
-                        {summary.icon === 'warn' && <AlertTriangle className="h-3.5 w-3.5 text-status-red" />}
-                        <span className="text-xs font-semibold text-text-primary">{summary.title}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <StatusBadge label={ev.eventType} tone={statusTone(summary.tone)} />
-                        <span className="font-mono text-[10px] text-text-muted">
-                          {new Date(ev.receivedAt).toLocaleTimeString()}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-text-secondary">
-                      {summary.detail}
-                    </p>
-                    <div className="mt-1.5">
-                      <JsonDisclosure label="Event Telemetry" data={ev.data} />
-                    </div>
-                  </motion.div>
-                );
-              })
-            )}
-            <div ref={timelineEndRef} />
           </div>
 
-          {/* Prompt Composer */}
-          <form onSubmit={(e) => void handleSendTurn(e)} className="space-y-2.5">
-            <label htmlFor="mission-prompt" className="block text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-              Dispatch Task to AccessPilot Main Orchestrator
-            </label>
-            <textarea
-              id="mission-prompt"
-              rows={3}
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Example: Grant temporary write access to repo payments-core for emp-001 to fix checkout latency, check policy POL-IT-ACCESS, simulate via Shadow Engine, and request HITL approval."
-              className="w-full rounded border border-border-default bg-surface-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus-ring"
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {canInjectFaults ? (
-                <div className="flex items-center gap-2 rounded border border-status-amber/30 bg-status-amber/5 px-2.5 py-1">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-status-amber">
-                    Synthetic Dev Testing Only:
-                  </span>
-                  <select
-                    aria-label="Synthetic failure injection mode"
-                    value={testFailureMode}
-                    onChange={(e) => setTestFailureMode(e.target.value)}
-                    className="rounded border border-border-default bg-surface-base px-2 py-0.5 text-[11px] text-text-primary focus-ring"
-                  >
-                    <option value="none">Normal Execution</option>
-                    <option value="timeout">Inject Gateway Timeout</option>
-                    <option value="service_failure">Inject Downstream Failure</option>
-                    <option value="silent_noop">Inject Silent No-Op (Proof Test)</option>
-                  </select>
-                </div>
-              ) : (
-                <span className="text-[11px] text-text-muted">
-                  All state-changing tools enforce TrueForge HITL approval & Policy Firewall.
-                </span>
-              )}
+          <div className="p-4 space-y-4">
+            {/* Pending HITL Bridge Alert */}
+            {sessionPendingBridges.length > 0 && (
+              <div className="space-y-2">
+                {sessionPendingBridges.map((bridge) => {
+                  const isSelf = bridge.requester_id === user.id;
+                  const roleMismatch = user.role !== bridge.required_role;
+                  const canDecide = !isSelf && !roleMismatch;
+                  return (
+                    <div
+                      key={bridge.id}
+                      className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <ShieldAlert className="h-4 w-4 text-amber-400" />
+                          <span className="text-xs font-semibold text-[#F5F5F5]">
+                            Native TrueForge Approval Pause — {bridge.mcp_server}.{bridge.tool_name}
+                          </span>
+                        </div>
+                        <StatusBadge label={`REQUIRED: ${bridge.required_role.toUpperCase()}`} tone="amber" />
+                      </div>
+                      <p className="mt-1.5 text-xs text-[#929299]">
+                        Resource <span className="font-mono text-[#F5F5F5]">{bridge.resource_type}:{bridge.resource_id}</span>{' '}
+                        • Policy <span className="font-mono text-[#F5F5F5]">{bridge.policy_code}</span> ({bridge.policy_version})
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {canDecide ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyDecision === bridge.id}
+                              onClick={() => void handleInlineBridgeDecision(bridge, 'approved')}
+                              className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-[#111113] disabled:opacity-50 focus-ring"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Approve &amp; Resume Turn
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyDecision === bridge.id}
+                              onClick={() => void handleInlineBridgeDecision(bridge, 'rejected')}
+                              className="inline-flex items-center gap-1 rounded-md border border-[#FF625D]/50 bg-[#FF625D]/15 px-3 py-1.5 text-xs font-semibold text-[#FF8A85] disabled:opacity-50 focus-ring"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-[11px] font-medium text-amber-300">
+                            {isSelf
+                              ? 'Self-approval blocked by Policy Firewall.'
+                              : `Waiting for ${bridge.required_role} review.`}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={onOpenApprovals}
+                          className="ml-auto text-[11px] font-medium text-[#FF625D] hover:underline focus-ring rounded px-1"
+                        >
+                          Open Approval Center →
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
-              <button
-                type="submit"
-                disabled={streamState === 'streaming' || !prompt.trim()}
-                className="inline-flex items-center gap-1.5 rounded bg-accent-teal px-3.5 py-1.5 text-xs font-semibold text-surface-base transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-ring"
-              >
-                <Play className="h-3.5 w-3.5" />
-                {streamState === 'streaming' ? 'Streaming...' : 'Run Orchestrator'}
-              </button>
+            {/* Conversational Feed */}
+            <div
+              ref={feedContainerRef}
+              className="max-h-[420px] space-y-2.5 overflow-y-auto rounded-lg border border-[#303034] bg-[#111113] p-3.5"
+            >
+              {loadingHistory ? (
+                <SkeletonList rows={4} />
+              ) : events.length === 0 ? (
+                <EmptyState
+                  title="Awaiting prompt"
+                  description="Send an IT/HR access, onboarding, leave, or incident diagnosis instruction to start live orchestration."
+                />
+              ) : (
+                events
+                  .filter((ev) => {
+                    if (showAllTelemetry) return true;
+                    const kind = summarizeEvent(ev).kind;
+                    return kind === 'user' || kind === 'assistant' || kind === 'shield' || kind === 'warn';
+                  })
+                  .map((ev, index) => {
+                    const summary = summarizeEvent(ev);
+                    const isUser = summary.kind === 'user';
+                    const isAssistant = summary.kind === 'assistant';
+                    return (
+                      <motion.div
+                        key={`${ev.id ?? 'ev'}-${index}`}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.14 }}
+                        className={`rounded-lg border p-3 ${
+                          isUser
+                            ? 'ml-auto max-w-[90%] border-[#303034] bg-[#252529]'
+                            : isAssistant
+                              ? 'border-[#303034] border-l-2 border-l-[#FF625D] bg-[#1D1D21]'
+                              : 'border-[#26262B] bg-[#161619]'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {summary.kind === 'assistant' && <Bot className="h-3.5 w-3.5 text-[#FF625D] shrink-0" />}
+                            {summary.kind === 'tool' && <Wrench className="h-3.5 w-3.5 text-sky-400 shrink-0" />}
+                            {summary.kind === 'shield' && <ShieldCheck className="h-3.5 w-3.5 text-amber-400 shrink-0" />}
+                            {summary.kind === 'step' && <Layers className="h-3.5 w-3.5 text-[#929299] shrink-0" />}
+                            {summary.kind === 'warn' && <AlertTriangle className="h-3.5 w-3.5 text-[#FF625D] shrink-0" />}
+                            {summary.kind === 'user' && <Terminal className="h-3.5 w-3.5 text-[#929299] shrink-0" />}
+                            <span className="text-xs font-semibold text-[#F5F5F5] truncate">{summary.title}</span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {(isAssistant || isUser) && summary.detail && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyText(summary.detail, index)}
+                                aria-label="Copy message"
+                                className="rounded p-1 text-[#6E6E77] hover:bg-[#252529] hover:text-[#F5F5F5] transition-colors focus-ring"
+                              >
+                                {copiedIdx === index ? (
+                                  <Check className="h-3 w-3 text-emerald-400" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                              </button>
+                            )}
+                            <StatusBadge label={ev.eventType} tone={statusTone(summary.tone)} />
+                            <span className="font-mono text-[10px] text-[#6E6E77]">
+                              {new Date(ev.receivedAt).toLocaleTimeString()}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-[#F5F5F5]/90">
+                          {summary.detail}
+                        </p>
+                        <div className="mt-2">
+                          <JsonDisclosure label="Event Telemetry" data={ev.data} />
+                        </div>
+                      </motion.div>
+                    );
+                  })
+              )}
             </div>
-          </form>
-        </Panel>
+
+            {/* Prompt Composer */}
+            <form onSubmit={(e) => void handleSendTurn(e)} className="space-y-2.5">
+              <label
+                htmlFor="mission-prompt"
+                className="block text-[11px] font-medium text-[#929299]"
+              >
+                Dispatch Task to AccessPilot Main Orchestrator
+              </label>
+              <textarea
+                id="mission-prompt"
+                rows={3}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="Ask AccessPilot to run an access check, submit leave, investigate incidents, or produce a verified Proof-of-Work report..."
+                className="w-full rounded-lg border border-[#303034] bg-[#111113] px-3.5 py-2.5 text-sm text-[#F5F5F5] placeholder:text-[#6E6E77] transition-colors focus:border-[#FF625D] focus:outline-none"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {canInjectFaults ? (
+                  <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300">
+                      Synthetic Dev Testing Only:
+                    </span>
+                    <select
+                      aria-label="Synthetic failure injection mode"
+                      value={testFailureMode}
+                      onChange={(e) => setTestFailureMode(e.target.value)}
+                      className="rounded border border-[#303034] bg-[#111113] px-2 py-0.5 text-[11px] text-[#F5F5F5] focus-ring"
+                    >
+                      <option value="none">Normal Execution</option>
+                      <option value="timeout">Inject Gateway Timeout</option>
+                      <option value="service_failure">Inject Downstream Failure</option>
+                      <option value="silent_noop">Inject Silent No-Op (Proof Test)</option>
+                    </select>
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-[#6E6E77]">
+                    Sensitive tools pause automatically through Policy Firewall &amp; TrueForge HITL.
+                  </span>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={streamState === 'streaming' || !prompt.trim()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF625D] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45 focus-ring"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {streamState === 'streaming' ? 'Streaming...' : 'Run Orchestrator'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
       </div>
     </div>
   );

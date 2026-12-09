@@ -129,17 +129,16 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
   const riskTone = riskValue >= 70 ? 'red' : riskValue >= 35 ? 'amber' : 'teal';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <SectionHeader
         eyebrow="Preflight Blast-Radius & Advisory Intelligence"
         title="Shadow Execution & AI Guardian"
-        description="Simulate permission changes read-only with deterministic blast-radius scoring, then invoke the TrueForge AI Guardian sub-agent before HITL gating."
+        description="Simulate permission changes read-only with deterministic blast-radius scoring, then consult the TrueForge AI Guardian sub-agent before HITL gating."
       />
 
       {error && <ErrorBanner message={error} onRetry={() => void loadHistory()} />}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        {/* Simulation Builder */}
         <Panel
           title="Shadow Preflight Simulator (Read-Only)"
           subtitle="Never mutates company database state; outputs immutable plan hash"
@@ -147,12 +146,14 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
         >
           <form onSubmit={(e) => void handleRunSimulation(e)} className="space-y-3">
             <div>
-              <label htmlFor="shadow-action-type" className="mb-1 block text-[11px] font-medium text-text-secondary">Action Type</label>
+              <label htmlFor="shadow-action-type" className="mb-1 block text-[11px] font-medium text-[#929299]">
+                Action Type
+              </label>
               <select
                 id="shadow-action-type"
                 value={actionType}
                 onChange={(e) => setActionType(e.target.value)}
-                className="w-full rounded border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-text-primary focus-ring"
+                className="w-full rounded-lg border border-[#303034] bg-[#111113] px-2.5 py-1.5 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
               >
                 <option value="permission_grant">permission_grant</option>
                 <option value="leave_request">leave_request</option>
@@ -163,12 +164,14 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label htmlFor="shadow-employee" className="mb-1 block text-[11px] font-medium text-text-secondary">Employee</label>
+                <label htmlFor="shadow-employee" className="mb-1 block text-[11px] font-medium text-[#929299]">
+                  Employee
+                </label>
                 <select
                   id="shadow-employee"
                   value={targetEmployeeId}
                   onChange={(e) => setTargetEmployeeId(e.target.value)}
-                  className="w-full rounded border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-text-primary focus-ring"
+                  className="w-full rounded-lg border border-[#303034] bg-[#111113] px-2.5 py-1.5 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
                 >
                   {employees.length > 0 ? (
                     employees.map((emp) => (
@@ -182,12 +185,14 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
                 </select>
               </div>
               <div>
-                <label htmlFor="shadow-resource-type" className="mb-1 block text-[11px] font-medium text-text-secondary">Resource Type</label>
+                <label htmlFor="shadow-resource-type" className="mb-1 block text-[11px] font-medium text-[#929299]">
+                  Resource Type
+                </label>
                 <select
                   id="shadow-resource-type"
                   value={resourceType}
                   onChange={(e) => setResourceType(e.target.value)}
-                  className="w-full rounded border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-text-primary focus-ring"
+                  className="w-full rounded-lg border border-[#303034] bg-[#111113] px-2.5 py-1.5 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
                 >
                   <option value="repo">repo</option>
                   <option value="dashboard">dashboard</option>
@@ -199,21 +204,23 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label htmlFor="shadow-resource-id" className="mb-1 block text-[11px] font-medium text-text-secondary">Resource ID</label>
+                <label htmlFor="shadow-resource-id" className="mb-1 block text-[11px] font-medium text-[#929299]">
+                  Resource ID
+                </label>
                 <input
                   id="shadow-resource-id"
                   type="text"
                   value={resourceId}
                   onChange={(e) => setResourceId(e.target.value)}
-                  className="w-full rounded border border-border-default bg-surface-base px-2.5 py-1.5 font-mono text-xs text-text-primary focus-ring"
+                  className="w-full rounded-lg border border-[#303034] bg-[#111113] px-2.5 py-1.5 font-mono text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-text-secondary">Level</label>
+                <label className="mb-1 block text-[11px] font-medium text-[#929299]">Level</label>
                 <select
                   value={permissionLevel}
                   onChange={(e) => setPermissionLevel(e.target.value)}
-                  className="w-full rounded border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-text-primary focus-ring"
+                  className="w-full rounded-lg border border-[#303034] bg-[#111113] px-2.5 py-1.5 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
                 >
                   <option value="read">read</option>
                   <option value="write">write</option>
@@ -222,23 +229,23 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-text-secondary">
+            <label className="flex items-center gap-2 text-xs text-[#929299]">
               <input
                 type="checkbox"
                 checked={isTemporary}
                 onChange={(e) => setIsTemporary(e.target.checked)}
-                className="rounded border-border-default bg-surface-base accent-accent-teal"
+                className="rounded border-[#303034] bg-[#111113] accent-[#FF625D]"
               />
               Enforce time-bound temporary lease (least privilege)
             </label>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-text-secondary">Justification</label>
+              <label className="mb-1 block text-[11px] font-medium text-[#929299]">Justification</label>
               <input
                 type="text"
                 value={justification}
                 onChange={(e) => setJustification(e.target.value)}
-                className="w-full rounded border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-text-primary focus-ring"
+                className="w-full rounded-lg border border-[#303034] bg-[#111113] px-2.5 py-1.5 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
               />
             </div>
 
@@ -246,7 +253,7 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
               <button
                 type="submit"
                 disabled={busySim}
-                className="inline-flex items-center gap-1.5 rounded bg-accent-teal px-3 py-1.5 text-xs font-semibold text-surface-base disabled:opacity-50 focus-ring"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF625D] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50 focus-ring"
               >
                 <Eye className="h-3.5 w-3.5" />
                 {busySim ? 'Simulating...' : 'Run Shadow Simulation'}
@@ -255,16 +262,15 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
                 type="button"
                 disabled={busyGuardian}
                 onClick={() => void handleRunGuardian()}
-                className="inline-flex items-center gap-1.5 rounded border border-accent-teal/50 bg-accent-teal/10 px-3 py-1.5 text-xs font-semibold text-accent-teal disabled:opacity-50 focus-ring"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#252529] px-3 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-[#424248] disabled:opacity-50 focus-ring"
               >
-                <Bot className="h-3.5 w-3.5" />
+                <Bot className="h-3.5 w-3.5 text-[#FF625D]" />
                 {busyGuardian ? 'Consulting Guardian...' : 'Ask TrueForge AI Guardian'}
               </button>
             </div>
           </form>
         </Panel>
 
-        {/* Shadow Comparison & Risk Output */}
         <Panel
           title="Shadow Diff & Blast-Radius Comparison"
           subtitle={latestSim ? `Plan Hash: ${latestSim.plan_hash}` : 'Run or select a simulation'}
@@ -282,71 +288,68 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
                   label="Risk Score"
                   value={`${latestSim.risk_score}/100`}
                   tone={riskTone}
-                  icon={<AlertTriangle className="h-4 w-4" />}
+                  icon={<AlertTriangle className="h-3.5 w-3.5" />}
                 />
                 <MetricTile
                   label="Escalation Risk"
                   value={String(latestSim.privilege_escalation_risk ?? latestSim.risk_level ?? 'low').toUpperCase()}
                   tone={riskTone}
-                  icon={<ShieldAlert className="h-4 w-4" />}
+                  icon={<ShieldAlert className="h-3.5 w-3.5" />}
                 />
                 <MetricTile
                   label="Policy Violations"
                   value={latestSim.policy_violations.length}
                   tone={latestSim.policy_violations.length > 0 ? 'red' : 'teal'}
-                  icon={<ShieldCheck className="h-4 w-4" />}
+                  icon={<ShieldCheck className="h-3.5 w-3.5" />}
                 />
               </div>
 
-              {/* Risk Meter */}
               <div>
-                <div className="mb-1 flex justify-between text-[11px] text-text-muted">
+                <div className="mb-1 flex justify-between text-[11px] text-[#929299]">
                   <span>Privilege Escalation Risk Gauge</span>
-                  <span className="font-mono text-text-primary">{latestSim.risk_score}%</span>
+                  <span className="font-mono text-[#F5F5F5]">{latestSim.risk_score}%</span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-surface-base">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#111113]">
                   <div
-                    className={`h-full transition-all ${
+                    className={`h-full transition-all duration-150 ${
                       riskValue >= 70
-                        ? 'bg-status-red'
+                        ? 'bg-[#FF625D]'
                         : riskValue >= 35
-                          ? 'bg-status-amber'
-                          : 'bg-accent-teal'
+                          ? 'bg-amber-400'
+                          : 'bg-emerald-400'
                     }`}
                     style={{ width: `${Math.min(100, Math.max(4, latestSim.risk_score))}%` }}
                   />
                 </div>
               </div>
 
-              {/* Before vs After Diff */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div className="rounded border border-border-subtle bg-surface-base p-2.5">
-                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                <div className="rounded-lg border border-[#303034] bg-[#111113] p-3">
+                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#929299]">
                     Before Access Snapshot
                   </p>
-                  <pre className="max-h-36 overflow-auto font-mono text-[11px] text-text-secondary">
+                  <pre className="max-h-36 overflow-auto font-mono text-[11px] text-[#929299]">
                     {JSON.stringify(latestSim.before_access ?? {}, null, 2)}
                   </pre>
                 </div>
-                <div className="rounded border border-accent-teal/30 bg-surface-base p-2.5">
-                  <p className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-accent-teal">
+                <div className="rounded-lg border border-emerald-500/30 bg-[#111113] p-3">
+                  <p className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
                     <ArrowRight className="h-3 w-3" />
                     Simulated After Access
                   </p>
-                  <pre className="max-h-36 overflow-auto font-mono text-[11px] text-text-primary">
+                  <pre className="max-h-36 overflow-auto font-mono text-[11px] text-[#F5F5F5]">
                     {JSON.stringify(latestSim.after_access ?? {}, null, 2)}
                   </pre>
                 </div>
               </div>
 
-              {/* Violations & Safer Alternatives */}
               {latestSim.policy_violations.length > 0 && (
-                <div className="rounded border border-status-red/40 bg-status-red/10 p-3">
-                  <p className="mb-1.5 text-xs font-semibold text-status-red">Detected Policy Violations</p>
-                  <ul className="space-y-1 text-xs text-text-primary">
+                <div className="rounded-lg border border-[#FF625D]/40 bg-[#FF625D]/10 p-3">
+                  <p className="mb-1.5 text-xs font-semibold text-[#FF8A85]">Detected Policy Violations</p>
+                  <ul className="space-y-1 text-xs text-[#F5F5F5]">
                     {latestSim.policy_violations.map((v, i) => (
                       <li key={i}>
-                        <span className="font-mono text-status-red">[{v.policy_code ?? 'POL'}]</span> {v.reason}
+                        <span className="font-mono text-[#FF8A85]">[{v.policy_code ?? 'POL'}]</span> {v.reason}
                       </li>
                     ))}
                   </ul>
@@ -354,8 +357,8 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
               )}
 
               {latestSim.safer_alternatives.length > 0 && (
-                <div className="rounded border border-accent-teal/30 bg-accent-teal/5 p-3">
-                  <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-accent-teal">
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+                  <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
                     <Sparkles className="h-3.5 w-3.5" />
                     Safer Least-Privilege Alternatives
                   </p>
@@ -365,7 +368,7 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
                         key={i}
                         type="button"
                         onClick={() => applySaferAlternative(alt)}
-                        className="rounded border border-border-default bg-surface-panel px-2.5 py-1 text-left text-[11px] text-text-primary hover:border-accent-teal focus-ring"
+                        className="rounded-md border border-[#303034] bg-[#1D1D21] px-2.5 py-1 text-left text-[11px] text-[#F5F5F5] hover:border-emerald-400/60 focus-ring"
                       >
                         Apply: {String(alt.description ?? alt.suggestion ?? JSON.stringify(alt))}
                       </button>
@@ -378,11 +381,10 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
         </Panel>
       </div>
 
-      {/* Guardian Advisory + Firewall History */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Panel
           title="AI Guardian Sub-Agent Advisory & Policy Firewall"
-          subtitle="Guardian output is strictly advisory; deterministic backend Firewall validation always governs execution"
+          subtitle="Guardian output is advisory; deterministic backend Firewall validation always governs execution"
           className="xl:col-span-6"
         >
           {!latestGuardian ? (
@@ -394,7 +396,7 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-text-primary">
+                  <span className="font-mono text-xs font-semibold text-[#F5F5F5]">
                     {latestGuardian.review_code}
                   </span>
                   <StatusBadge
@@ -404,19 +406,19 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
                 </div>
                 <StatusBadge label="ADVISORY ONLY — FIREWALL MANDATORY" tone="blue" />
               </div>
-              <p className="font-mono text-[11px] text-text-muted">
+              <p className="font-mono text-[11px] text-[#929299]">
                 Agent: {latestGuardian.trueforge_agent_name} • Confidence:{' '}
                 {(latestGuardian.confidence * 100).toFixed(0)}%
               </p>
               <div className="space-y-1">
                 {latestGuardian.reasons.map((r, i) => (
-                  <p key={i} className="text-xs text-text-secondary">
+                  <p key={i} className="text-xs text-[#929299]">
                     • {r}
                   </p>
                 ))}
               </div>
               {latestGuardian.missing_information.length > 0 && (
-                <div className="rounded border border-status-amber/30 bg-status-amber/10 p-2.5 text-xs text-status-amber">
+                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-300">
                   Missing info: {latestGuardian.missing_information.join(', ')}
                 </div>
               )}
@@ -430,17 +432,17 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
           subtitle="Immutable review ledger"
           className="xl:col-span-6"
         >
-          <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+          <div className="max-h-72 divide-y divide-[#26262B] overflow-y-auto pr-1">
             {simHistory.slice(0, 8).map((sim) => (
               <button
                 key={sim.simulation_id}
                 type="button"
                 onClick={() => setLatestSim(sim)}
-                className="flex w-full items-center justify-between rounded border border-border-subtle bg-surface-base/60 px-3 py-2 text-left text-xs hover:border-accent-teal focus-ring"
+                className="flex w-full items-center justify-between px-2 py-2 text-left text-xs transition-colors hover:bg-[#252529]/60 rounded-md focus-ring"
               >
-                <div>
-                  <span className="font-mono font-semibold text-text-primary">{sim.target_resource}</span>
-                  <p className="font-mono text-[10px] text-text-muted">
+                <div className="min-w-0">
+                  <span className="font-mono font-medium text-[#F5F5F5]">{sim.target_resource}</span>
+                  <p className="font-mono text-[10px] text-[#6E6E77]">
                     {sim.simulation_id} • {sim.action_type}
                   </p>
                 </div>
@@ -455,11 +457,11 @@ export const ShadowAndGuardian: React.FC<ShadowAndGuardianProps> = ({ token, use
                 key={g.review_code}
                 type="button"
                 onClick={() => setLatestGuardian(g)}
-                className="flex w-full items-center justify-between rounded border border-border-subtle bg-surface-base/60 px-3 py-2 text-left text-xs hover:border-accent-teal focus-ring"
+                className="flex w-full items-center justify-between px-2 py-2 text-left text-xs transition-colors hover:bg-[#252529]/60 rounded-md focus-ring"
               >
                 <div>
-                  <span className="font-mono font-semibold text-text-primary">{g.review_code}</span>
-                  <p className="font-mono text-[10px] text-text-muted">{g.trueforge_agent_name}</p>
+                  <span className="font-mono font-medium text-[#F5F5F5]">{g.review_code}</span>
+                  <p className="font-mono text-[10px] text-[#6E6E77]">{g.trueforge_agent_name}</p>
                 </div>
                 <StatusBadge label={g.recommendation} tone={statusTone(g.recommendation)} />
               </button>
