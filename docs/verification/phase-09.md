@@ -1,39 +1,43 @@
-# Phase 9 Verification Report — Release Engineering, Reproducible Deployment & Submission Preparation
+# Phase 9 Verification Report — Release Engineering, Clean Checkout & Submission Readiness
 
-**Date:** 2026-12-08  
-**Team:** CTRL FREAKS — Code Relay 5.0 (Problem Statement 02: Internal Helpdesk Agent)  
-**Git Base Commit (`HEAD`):** `3cdee922d4dcafa0169ef0947ff0560a54ca0d14` *(Phase 0 base commit — **WARNING:** Phases 1–9 work resides in the uncommitted/untracked local working tree until committed)*  
-**Final Audit Verdict:** **`NO-GO` for Immediate External Release / Unstop Submission** (see [FINAL_RELEASE_AUDIT.md](../FINAL_RELEASE_AUDIT.md) for the `4` exact remaining external/packaging blockers; local software quality & deterministic security suites **PASS** cleanly)
-
----
-
-## 1. Phase 9 Engineering Deliverables
-
-| Release Deliverable | Verification Status | Evidence |
-| :--- | :---: | :--- |
-| **1. Reproducible Windows Startup Scripts** | **PASS (Local Tree)** | [start-dev.ps1](../../scripts/start-dev.ps1), [start-backend.ps1](../../scripts/start-backend.ps1), [start-mcp-servers.ps1](../../scripts/start-mcp-servers.ps1), [start-trueforge.ps1](../../scripts/start-trueforge.ps1), [start-gateway.ps1](../../scripts/start-gateway.ps1), [start-frontend.ps1](../../scripts/start-frontend.ps1), [bootstrap-trueforge.ps1](../../scripts/bootstrap-trueforge.ps1) — all 6 processes started cleanly (`:5173`, `:8000`, `:8080`, `:8790`, `:8793–8795`). |
-| **2. Pinned Dependencies & Lockfiles** | **PASS** | All `7/7` Node workspaces carry `package-lock.json` v3 (`frontend`, `gateway`, `infra/trueforge`, `4` MCP servers) + `12` exact `==` pins in [backend/requirements.txt](../../backend/requirements.txt). |
-| **3. Zero-Secret Environment Templates** | **PASS** | [.env.example](../../.env.example) verified (`0` secrets, `VITE_*` public URLs only); `.env` gitignored. |
-| **4. DB Migrations & Seed / Reset** | **PASS** | [reset-db.ps1](../../scripts/reset-db.ps1) ran Alembic migrations (`34160a9869a5` -> `59451c139e23` -> `930030798ff1`) + seeded `100` employees, `300` balances, `12` tickets, `6` policies. |
-| **5. TrueForge, MCP, Skill & Provider Docs** | **PASS** | [TRUEFORGE_INTEGRATION.md](../TRUEFORGE_INTEGRATION.md) & [TRUEFORGE_CAPABILITY_MAP.md](../TRUEFORGE_CAPABILITY_MAP.md). |
-| **6. GitHub Actions CI & Clean Links** | **PASS** | [ci.yml](../../.github/workflows/ci.yml) updated (`hygiene + secrets + pytest + 200-case eval + frontend lint/test/build + dist scan + gateway + 4 MCPs`); `157/157` markdown links verified (`0` broken). |
-| **7. Production Frontend Build** | **PASS** | `npm.cmd --prefix frontend run build` produced `dist/assets/index-DFZCKO5F.js` (`419.42 kB`). |
-| **8. Deployment Config & Hosting Limits** | **PASS** | [infra/DEPLOYMENT.md](../../infra/DEPLOYMENT.md), [infra/docker-compose.yml](../../infra/docker-compose.yml), and `infra/*.Dockerfile` keep standalone TrueForge localhost/internal-only. |
-| **9. Complete README & Screenshots** | **PASS** | [README.md](../../README.md) with Mermaid diagram, `6` Phase 7 screenshots, setup instructions, measured metrics, and honest limitations. |
-| **10. Hackathon Deliverables (`docs/DEMO_SCRIPT.md`, etc.)** | **DRAFTS ONLY** | Script ([DEMO_SCRIPT.md](../DEMO_SCRIPT.md)), [SUBMISSION_CHECKLIST.md](../SUBMISSION_CHECKLIST.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md), and copy ([HACKATHON_SUBMISSION_CONTENT.md](../HACKATHON_SUBMISSION_CONTENT.md)) exist locally; **official Pitch Deck PDF, Agent Card PDF, and `<= 3` min MP4 video remain ungenerated** (external blockers). |
+**Phase:** 9 (Release Engineering, Reproducible Deployment & Code Relay 5.0 Prep)  
+**Verified Date:** 2026-12-09  
+**Base Code Commit:** `b072157f1178903efbc398f1bda949bf51559d7f`  
+**Verdict:** **`CONDITIONAL GO`** (see [FINAL_RELEASE_AUDIT.md](../FINAL_RELEASE_AUDIT.md) for blocker status & manual submission items)
 
 ---
 
-## 2. Independent Reproduction & Verification Evidence
+## 1. Reproducible Windows Setup & Clean-Checkout Verification
 
-- **Full Local Stack Boot via Documented Commands (`README.md`):**
-  - Frontend (`http://127.0.0.1:5173`): HTTP `200 OK`
-  - Backend (`http://127.0.0.1:8000/api/v1/auth/environment`): HTTP `200 OK`
-  - TrueForge (`http://127.0.0.1:8790/api/v1/capabilities`): HTTP `200 OK`
-  - Gateway (`http://127.0.0.1:8080/healthz`): `{"status":"ok","trueforge":{"reachable":true,"configured_models":["google-gemini/gemini-flash-lite-latest"],"configured_mcp_servers":["nexora-hr-mcp","nexora-it-access-mcp","nexora-ticketing-mcp"]}}`
-- **Live Native TrueForge Turn Check (Session `01m9bbjsc2bh48d3931sf1d780`):**
-  - Gateway streamed native events `turn.created` -> `mcp.initialize` -> `turn.done` (`4205.54 ms`); upstream Google Gemini Free Tier returned `429` (`limit: 500` RPD exhausted), preventing live LLM completion during this external audit window (`0` fabricated claims).
-- **Workflow, HITL Pause, Approval, Rollback & Proof-of-Work Verification on Live Stack:**
-  - Shadow Simulation `SIM-EAB3DB11E2C4` (`mutated_live_state=False`) -> Guardian Review `GRD-95DD38A1` (`approve`) -> Bridge `b693a97c-2587-4b28-a75b-2a4a9d0a66fd` paused with `db_grants_while_paused=[]` -> Self-approval blocked (`403`) -> IT Admin approved (`200`) -> Executed (`200`, grant `d8d9c018-bff9-498c-8a55-7c042ec54282` `active`) -> Proof receipt `POW-FC219DF9` (`verified`) -> Time Machine rollback (`rollback_verified=True`, DB `status='revoked'`) -> Eval report endpoint `200 OK`.
-- **Automated Regression & Secret Hygiene (`task-3685` + post-repro scan):**
-  - Backend `pytest`: `45/45 PASS`; MCP `tsc --noEmit`: `4/4 PASS`; Gateway: `1 pass / 1 skipped` (offline); Frontend ESLint + `7/7` Vitest + Vite build: `PASS`; Secret scan: `0` issues across `32` git-tracked + `208` source files + `21` frontend artifacts; Broken markdown links: `0 / 157`.
+1. **Isolated Clean Clone (`%TEMP%\ap_clean_verify` of commit `b072157f1178903efbc398f1bda949bf51559d7f`):**
+   - `powershell -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1 -CheckOnly` -> **PASS** (`All 7 npm lockfiles and backend/requirements.txt present`; clean clone properly lacks `.env` until user creates from `.env.example`).
+   - `powershell -ExecutionPolicy Bypass -File .\scripts\secret-scan.ps1` -> **PASS** (`Zero leaked secrets, tracked .env/SQLite DBs, or frontend leaks detected` across `239` git-tracked + `209` source files + `18` frontend artifacts).
+   - `python -m pytest backend/tests -q` -> **PASS** (`45 passed, 3 warnings in 36.11s` using isolated temp SQLite via Alembic/seed fixture).
+2. **Full Workspace Suite (`scripts/run-tests.ps1`):**
+   - Backend `pytest`: `45 passed` (`36.96s`)
+   - All `4` MCP servers (`healthcheck-mcp`, `nexora-hr-mcp`, `nexora-it-access-mcp`, `nexora-ticketing-mcp`): `tsc --noEmit` exit `0`
+   - Gateway (`@truefoundry/trueforge-sdk@0.188.0`): `tsc --noEmit`, `tsc`, `tsx --test tests/*.test.ts` -> **`2 passed, 0 failed`** (`21.60s`, live HITL pause/approve/resume verified on `google-gemini/gemini-3-1-flash-lite`)
+   - Frontend (`vite@^6.0.6`): `eslint .` PASS, `vitest run` (`7 passed`, `2.50s`), `tsc --noEmit && vite build` (`dist/assets/index-DFZCKO5F.js 419.42 kB`)
+3. **Live Browser E2E (`npm.cmd --prefix frontend run test:e2e`):**
+   - **`4 passed, 0 failed` (`45.5s`)** against live `:5173`, `:8080`, `:8790`, `:8000` (includes Test 4 live TrueForge HITL flow persisted cleanly to SQLite).
+4. **Full Benchmark (`evaluation/results/full_eval_report.json`):**
+   - **`206 PASS / 0 FAIL / 5 BLOCKED / 0 SKIPPED`** out of `211` (`200/200` deterministic + `6/11` live `gemini-3-1-flash-lite`; `5/11` throttled by free-tier per-minute burst limit; `p50=27.68 ms`, `p95=149.44 ms`).
+
+---
+
+## 2. TrueForge Capability Readiness Matrix
+
+- **Verified Active Core Capabilities (4):**
+  1. `#1 Native Tool Approval (HITL)` — Cryptographic `FirewallApprovalBridge` + Gateway `/api/gateway/approvals/:id/decide` + TrueForge `user.tool_approval` (`2/2` Gateway & Test 4 Playwright E2E pass).
+  2. `#2 Native Sub-Agents` — Orchestrator `accesspilot-helpdesk` (`01m95xcfzkwwmtd36d0rm2387c`) + 4 specialists (`identity`, `guardian`, `resolution`, `incident`) bootstrapped with `google-gemini/gemini-3-1-flash-lite`.
+  3. `#4 Context Engineering` — Compaction (`24000`), `largeToolResponse`, deferred MCP loading (`7` preloaded / `22` deferred), bounded pagination (`1200` chars).
+  4. `#5 MCP Tools` — `3` Streamable-HTTP MCP servers (`29` tools across `:8793–8795`) active live; `6` `SKILL.md` files authored & schema-validated (runtime mounting requires sandbox/Git HTTPS URL).
+- **Documented Offline/Blocked Capabilities (2):** `#3 Memory (Zep)` & `#6 Sandbox (Daytona/Linux)` implemented cleanly in adapter/bootstrap code and fail-closed `BLOCKED` without external API keys / Linux host.
+
+---
+
+## 3. Release Hygiene & Deliverables Status
+
+- **Repository Secrets & Links:** `secret-scan.ps1` `0` issues; markdown link audit `158` checked, `0` broken.
+- **Deployment Limitations:** `infra/docker-compose.yml` & [infra/DEPLOYMENT.md](../../infra/DEPLOYMENT.md) keep TrueForge localhost/internal-only and document free-tier hosting constraints without creating fake hosted mocks.
+- **Submission Package Prepared:** [README.md](../../README.md), [DEMO_SCRIPT.md](../DEMO_SCRIPT.md) (`<= 3:00` live script), [HACKATHON_SUBMISSION_CONTENT.md](../HACKATHON_SUBMISSION_CONTENT.md), [SUBMISSION_CHECKLIST.md](../SUBMISSION_CHECKLIST.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md). Manual organizer-template PDF exports (`<= 10` slides deck + `AgentCard_CTRL_FREAKS.pdf`), `<= 3:00` video recording, and authorized `git push` remain before portal upload.

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.2] - 2026-12-09 (Live Stack Launch, Free-Tier Model Switch, Live E2E & Clean Git Release — `CONDITIONAL GO`)
+
+### Fixed & Verified
+- **Free-Tier Live Model Restoration (`.env.example`, `gateway/src/trueforgeClient.ts`, `evaluation/harness/live_trueforge_runner.py`):** Configured supported free-tier `google-gemini/gemini-3-1-flash-lite` (`GEMINI_MODEL_ID=gemini-3.1-flash-lite`, preserving `gemini-flash-lite-latest` fallback) so Gateway registers both models cleanly (`200 OK`) without TrueForge `409 Conflict`, restoring live tool calling (`2/2` Gateway live HITL, `4/4` live Playwright E2E, `6/11` live eval = `206/211` total).
+- **Guardian Prompt Hygiene (`agent-config/accesspilot-agent.json`, `agent-config/specialists/guardian-agent.json`):** Updated `guardian-specialist` instructions to omit caller-identity override fields (`user_id`, `actor_id`, `role`, `approved`) from inspection tool arguments, preventing wasted `403 POLICY_FIREWALL_DENIED` retries.
+- **Git Release & Clean-Checkout Verification (`.gitignore`, `docs/FINAL_RELEASE_AUDIT.md`, `docs/verification/phase-09.md`):** Excluded Playwright runtime artifacts (`test-results/`, `playwright-report/`, `blob-report/`), committed clean repository at `b072157f1178903efbc398f1bda949bf51559d7f` (`221` files), and verified clean-clone execution (`start-dev.ps1 -CheckOnly`, `secret-scan.ps1` `0` leaks, `45/45` isolated pytest).
+
 ## [0.9.1] - 2026-12-08 (Phase 8 Adversarial QA Hardening & Phase 9 Release Engineering — `CONDITIONAL GO`)
 
 ### Security Hardening (P1/P2 Fixes)

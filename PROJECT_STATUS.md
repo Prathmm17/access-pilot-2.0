@@ -2,8 +2,8 @@
 
 **Team:** CTRL FREAKS  
 **Event:** Code Relay 5.0 (IIT Bhubaneswar) — Problem Statement 02: Internal Helpdesk Agent  
-**Last Updated:** 2026-12-08  
-**Current Phase:** Phase 9 — Release Engineering, Reproducible Deployment & Submission Prep (`v0.9.0-rc1`, **`CONDITIONAL GO`** — All local engineering phases complete; awaiting external LLM quota renewal & official Unstop PDF templates before portal upload)
+**Last Updated:** 2026-12-09  
+**Current Phase:** Phase 9 Release Verification Complete (`v0.9.2`, commit `b072157f1178903efbc398f1bda949bf51559d7f`, **`CONDITIONAL GO`** — Live website + live TrueForge `gemini-3-1-flash-lite` agent operational; `4/4` Playwright E2E, `2/2` Gateway HITL, `45/45` pytest clean checkout, `206/211` eval pass; awaiting manual PPT/AgentCard templates, video recording, and `git push` approval)
 
 ---
 
@@ -19,13 +19,13 @@
 | **Phase 5** | Advanced Intelligence, Reliability & Security Modules | **Completed (QA Audited: PASS)** | [phase-05.md](docs/verification/phase-05.md) |
 | **Phase 6** | Deep Native TrueForge Capability Integration | **Completed (Verified PASS / Honest BLOCKED Providers Documented)** | [phase-06.md](docs/verification/phase-06.md) & [TRUEFORGE_CAPABILITY_MAP.md](docs/TRUEFORGE_CAPABILITY_MAP.md) |
 | **Phase 7** | Enterprise Mission Control Frontend (`frontend/`) | **Completed (QA Audited: PASS — 4/4 Playwright E2E, 6/6 Vitest, ESLint, 38/38 Pytest, 2/2 Gateway)** | [phase-07.md](docs/verification/phase-07.md) |
-| **Phase 8** | Independent Adversarial QA, System Evaluation & Security Audit | **`CONDITIONAL GO` (`45/45` Pytest, `200/200` Det, `12/13` Live Adv, `11` Live LLM `429`-Blocked)** | [phase-08.md](docs/verification/phase-08.md) & [evaluation/results/](evaluation/results/audit_summary.md) |
-| **Phase 9** | Release Engineering, Reproducible Deployment & Submission Prep | **Completed Locally (`v0.9.0-rc1` — Docs, CI, Docker & Production Build Ready)** | [phase-09.md](docs/verification/phase-09.md) · [RELEASE_NOTES.md](docs/RELEASE_NOTES.md) · [SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md) |
+| **Phase 8** | Independent Adversarial QA, System Evaluation & Security Audit | **`CONDITIONAL GO` (`45/45` Pytest, `200/200` Det, `6/11` Live `gemini-3-1-flash-lite` = `206/211`, `12/13` Live Adv, `5/11` RPM-Throttled)** | [phase-08.md](docs/verification/phase-08.md) & [evaluation/results/](evaluation/results/audit_summary.md) |
+| **Phase 9** | Release Engineering, Reproducible Deployment & Submission Prep | **Completed Locally (`b072157` Clean-Checkout Verified, `4/4` Live Playwright E2E, `2/2` Gateway HITL)** | [phase-09.md](docs/verification/phase-09.md) · [FINAL_RELEASE_AUDIT.md](docs/FINAL_RELEASE_AUDIT.md) · [SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md) |
 
 ---
 
 ## Open External Items
 
-1. **Official Submission Templates (External):** Official Pitch Deck template and Agent Card template (`AgentCard_<TeamName>.pdf`) are not yet present in `docs/reference/` ([MISSING_REFERENCES.md](docs/reference/MISSING_REFERENCES.md)); needed before final Unstop Round 1 packaging.
-2. **Gemini Free-Tier Rate Limit (`15` RPM):** Under `google-gemini/gemini-flash-lite-latest`, sequential multi-workflow test runs should allow cooldowns (`~30s`) between suites so burst tool/sub-agent turns stay under 15 requests/minute.
+1. **Official Submission Templates & Video (External):** Official Pitch Deck template and Agent Card template (`AgentCard_<TeamName>.pdf`) are not yet present in `docs/reference/` ([MISSING_REFERENCES.md](docs/reference/MISSING_REFERENCES.md)); verified copy and `<= 3:00` walkthrough exist in [HACKATHON_SUBMISSION_CONTENT.md](docs/HACKATHON_SUBMISSION_CONTENT.md) & [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). Manual PDF export, screen recording, and `git push` approval remain.
+2. **Gemini Free-Tier Burst Quota (`5/11` Multi-Step Eval Cases):** Switching primary model to supported free-tier `gemini-3.1-flash-lite` (`google-gemini/gemini-3-1-flash-lite`, preserving `gemini-flash-lite-latest` fallback) restored live tool calling (`2/2` Gateway HITL, `4/4` Playwright E2E, `6/11` live eval pass); multi-step burst runs should allow `~15s` pacing or higher-RPM quota.
 3. **Optional External TrueForge Providers (`BLOCKED` Locally Without Credentials / Linux Host):** Live TrueForge native Memory requires `ZEP_API_KEY` (`zep`), and native Sandboxed Code Execution / Skill mounting on Windows requires `DAYTONA_API_KEY` (`daytona`) because `@truefoundry/trueforge@0.188.0` `LocalSandboxProvider` supports macOS/Linux only (`win32` rejected). See [TRUEFORGE_CAPABILITY_MAP.md](docs/TRUEFORGE_CAPABILITY_MAP.md).
