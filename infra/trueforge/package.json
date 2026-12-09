@@ -1,0 +1,12 @@
+{
+  "name": "accesspilot-trueforge-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pinned local TrueForge runtime for AccessPilot AI 2.0",
+  "scripts": {
+    "start": "trueforge"
+  },
+  "dependencies": {
+    "@truefoundry/trueforge": "0.188.0"
+  }
+}

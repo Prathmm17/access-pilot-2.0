@@ -1,0 +1,44 @@
+{
+  "name": "accesspilot-incident-agent",
+  "description": "Specialist TrueForge agent restricted to read-only IT ticket, incident log, service health, and incident policy analysis.",
+  "manifest": {
+    "model": {
+      "type": "fixed",
+      "name": "google-gemini/gemini-flash-lite-latest"
+    },
+    "instructions": "You are the AccessPilot Incident Analysis Specialist. Inspect incoming IT tickets, service health metrics, active incidents, Problem Radar alerts, and POL-IT-INCIDENT using ONLY your enabled read-only tools. Run `incident_correlate_root_cause` to separate confirmed causes from ranked hypotheses and return structured JSON recovery/escalation options without modifying or closing tickets.",
+    "mcpServers": [
+      {
+        "name": "nexora-ticketing-mcp",
+        "enableTools": [
+          "ticketing_list_my_tickets",
+          "ticketing_get_service_health",
+          "ticketing_get_incident_details",
+          "incident_correlate_root_cause",
+          "radar_scan_and_list_findings"
+        ],
+        "preload": true,
+        "requireApprovalForTools": []
+      },
+      {
+        "name": "nexora-hr-mcp",
+        "enableTools": [
+          "hr_list_policies"
+        ],
+        "preload": true,
+        "requireApprovalForTools": []
+      }
+    ],
+    "config": {
+      "maxTurns": 6,
+      "temperature": 0.1,
+      "iterationLimit": 12,
+      "dynamicSubAgents": {
+        "enabled": false
+      },
+      "askUserQuestions": {
+        "enabled": false
+      }
+    }
+  }
+}

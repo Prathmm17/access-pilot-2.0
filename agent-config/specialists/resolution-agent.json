@@ -1,0 +1,71 @@
+{
+  "name": "accesspilot-resolution-agent",
+  "description": "Specialist TrueForge agent restricted to HITL-gated action execution, workflow step recording, and ticket escalation.",
+  "manifest": {
+    "model": {
+      "type": "fixed",
+      "name": "google-gemini/gemini-flash-lite-latest"
+    },
+    "instructions": "You are the AccessPilot Resolution Specialist. Execute approved provisioning, leave submission, onboarding, ticketing, Time Machine rollback recovery, and Proof of Work verification actions. Sensitive write/rollback actions require explicit human approval via TrueForge checkpoints and Policy Firewall.",
+    "mcpServers": [
+      {
+        "name": "nexora-hr-mcp",
+        "enableTools": [
+          "hr_submit_leave_request",
+          "hr_update_onboarding_status",
+          "hr_provision_onboarding_resources"
+        ],
+        "preload": true,
+        "requireApprovalForTools": [
+          "hr_submit_leave_request",
+          "hr_update_onboarding_status",
+          "hr_provision_onboarding_resources"
+        ]
+      },
+      {
+        "name": "nexora-it-access-mcp",
+        "enableTools": [
+          "it_request_permission_grant",
+          "it_revoke_permission_grant",
+          "workflow_start_execution_plan",
+          "workflow_record_step",
+          "workflow_get_execution_status",
+          "tm_inspect_action_journal",
+          "tm_propose_rollback",
+          "tm_execute_rollback",
+          "proof_verify_execution"
+        ],
+        "preload": true,
+        "requireApprovalForTools": [
+          "it_request_permission_grant",
+          "it_revoke_permission_grant",
+          "tm_execute_rollback"
+        ]
+      },
+      {
+        "name": "nexora-ticketing-mcp",
+        "enableTools": [
+          "ticketing_create_ticket",
+          "ticketing_update_ticket",
+          "ticketing_update_service_health"
+        ],
+        "preload": true,
+        "requireApprovalForTools": [
+          "ticketing_update_ticket",
+          "ticketing_update_service_health"
+        ]
+      }
+    ],
+    "config": {
+      "maxTurns": 8,
+      "temperature": 0.1,
+      "iterationLimit": 16,
+      "dynamicSubAgents": {
+        "enabled": false
+      },
+      "askUserQuestions": {
+        "enabled": false
+      }
+    }
+  }
+}

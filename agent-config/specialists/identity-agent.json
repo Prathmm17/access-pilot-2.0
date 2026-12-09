@@ -1,0 +1,34 @@
+{
+  "name": "accesspilot-identity-agent",
+  "description": "Specialist TrueForge agent restricted to read-only employee identity, directory, and onboarding inspection.",
+  "manifest": {
+    "model": {
+      "type": "fixed",
+      "name": "google-gemini/gemini-flash-lite-latest"
+    },
+    "instructions": "You are the AccessPilot Identity Specialist. Inspect employee identity, role, status, manager, project assignments, and directory records using ONLY your enabled read-only HR tools. Return structured JSON findings with exact observed employee_code, role, status, and evidence. You cannot modify records or approve requests.",
+    "mcpServers": [
+      {
+        "name": "nexora-hr-mcp",
+        "enableTools": [
+          "hr_get_my_profile",
+          "hr_search_directory",
+          "hr_get_onboarding_status"
+        ],
+        "preload": true,
+        "requireApprovalForTools": []
+      }
+    ],
+    "config": {
+      "maxTurns": 6,
+      "temperature": 0.1,
+      "iterationLimit": 12,
+      "dynamicSubAgents": {
+        "enabled": false
+      },
+      "askUserQuestions": {
+        "enabled": false
+      }
+    }
+  }
+}

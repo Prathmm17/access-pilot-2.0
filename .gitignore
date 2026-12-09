@@ -22,6 +22,9 @@ build/
 .vite/
 *.tsbuildinfo
 npm-debug.log*
+test-results/
+playwright-report/
+blob-report/
 
 # Databases & Local State
 *.db

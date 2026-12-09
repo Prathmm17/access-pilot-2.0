@@ -11,18 +11,18 @@ permissions:
 
 jobs:
   repo-hygiene-and-structure:
-    name: Repository Structure & Hygiene
+    name: Repository Structure & Secret Hygiene
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify required root files and directories
+      - name: Verify required root files, lockfiles, and directories
         run: |
           set -euo pipefail
           required_dirs=(
             frontend backend gateway mcp-servers agent-config skills
-            tests evaluation scripts docs docs/reference docs/verification infra
+            evaluation evaluation/results scripts docs docs/reference docs/verification infra
           )
           for d in "${required_dirs[@]}"; do
             test -d "$d" || { echo "Missing required directory: $d"; exit 1; }
@@ -32,7 +32,11 @@ jobs:
             README.md PROJECT_SPEC.md ARCHITECTURE.md DEVELOPMENT_ROADMAP.md
             SECURITY.md TEST_PLAN.md CHANGELOG.md PROJECT_STATUS.md
             .env.example .gitignore .gitattributes GEMINI.md
+            backend/requirements.txt
+            docs/DEMO_SCRIPT.md docs/SUBMISSION_CHECKLIST.md docs/RELEASE_NOTES.md
+            docs/TRUEFORGE_CAPABILITY_MAP.md docs/TRUEFORGE_INTEGRATION.md
             docs/reference/MISSING_REFERENCES.md docs/reference/TRUEFORGE_REFERENCE.md
+            infra/DEPLOYMENT.md infra/docker-compose.yml
           )
           for f in "${required_files[@]}"; do
             test -f "$f" || { echo "Missing required file: $f"; exit 1; }
@@ -40,7 +44,7 @@ jobs:
 
           test "$(wc -c < GEMINI.md)" -le 24000 || { echo "GEMINI.md exceeds 24000 byte limit"; exit 1; }
 
-      - name: Ensure no .env or SQLite artifacts are committed
+      - name: Ensure no .env, SQLite DBs, or API keys are committed
         run: |
           set -euo pipefail
           if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$'; then
@@ -51,56 +55,60 @@ jobs:
             echo "Forbidden SQLite database or journal artifact tracked in git!"
             exit 1
           fi
-
-      - name: Verify no VITE_ secret variable leaks in .env.example
-        run: |
-          set -euo pipefail
           if grep -E '^VITE_.*(SECRET|KEY|TOKEN|PASSWORD)=' .env.example; then
             echo "Forbidden secret-like VITE_* variable found in .env.example!"
             exit 1
           fi
+          if git grep -nE 'AIzaSy[A-Za-z0-9_-]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' -- ':!backend/tests/*' ':!docs/verification/*' ':!scripts/secret-scan.ps1'; then
+            echo "Potential hardcoded secret detected in tracked files!"
+            exit 1
+          fi
 
-  backend-checks:
-    name: Backend Checks (Active when backend/requirements.txt exists)
+  backend-and-eval-checks:
+    name: Backend Migrations, Pytest & Deterministic 200-Case Eval
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Run backend tests if configured
+      - name: Install backend deps, run migrations, pytest & deterministic eval
         run: |
-          if [ -f backend/requirements.txt ]; then
-            python -m pip install --upgrade pip
-            pip install -r backend/requirements.txt
-            pytest backend tests
-          else
-            echo "Phase 0 skeleton: backend/requirements.txt not yet created."
-          fi
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          DATABASE_URL="sqlite:///./backend/ci_test.db" PYTHONPATH=backend python -m alembic -c backend/alembic.ini upgrade head
+          PYTHONPATH=backend pytest backend/tests
+          python -u -m evaluation.run_eval --mode deterministic
+          rm -f backend/ci_test.db
 
-  frontend-and-gateway-checks:
-    name: Frontend & Gateway Checks (Active when package.json exists)
+  frontend-gateway-mcp-checks:
+    name: Frontend, Gateway & MCP Typechecks / Tests / Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Run frontend checks if configured
+      - name: Frontend lint, unit tests, production build & bundle secret check
         run: |
-          if [ -f frontend/package.json ]; then
-            npm --prefix frontend ci
-            npm --prefix frontend run typecheck --if-present
-            npm --prefix frontend run build
-          else
-            echo "Phase 0 skeleton: frontend/package.json not yet created."
+          set -euo pipefail
+          npm --prefix frontend ci
+          npm --prefix frontend run lint
+          npm --prefix frontend test
+          npm --prefix frontend run build
+          if grep -rnE 'AIzaSy[A-Za-z0-9_-]{10,}|INTERNAL_SERVICE_TOKEN|GEMINI_API_KEY|JWT_SECRET_KEY' frontend/dist/; then
+            echo "Secret pattern detected in frontend/dist production bundle!"
+            exit 1
           fi
-      - name: Run gateway checks if configured
+      - name: Gateway & 4 MCP server checks
         run: |
-          if [ -f gateway/package.json ]; then
-            npm --prefix gateway ci
-            npm --prefix gateway run typecheck --if-present
-            npm --prefix gateway test --if-present
-          else
-            echo "Phase 0 skeleton: gateway/package.json not yet created."
-          fi
+          set -euo pipefail
+          for mcp_dir in mcp-servers/healthcheck-mcp mcp-servers/nexora-hr-mcp mcp-servers/nexora-it-access-mcp mcp-servers/nexora-ticketing-mcp; do
+            npm --prefix "${mcp_dir}" ci
+            npm --prefix "${mcp_dir}" run typecheck
+          done
+          npm --prefix gateway ci
+          npm --prefix gateway run typecheck
+          npm --prefix gateway run build
+          npm --prefix gateway test

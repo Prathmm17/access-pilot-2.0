@@ -1,0 +1,25 @@
+{
+  "name": "accesspilot-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Server-side TrueForge gateway for AccessPilot AI 2.0",
+  "scripts": {
+    "dev": "tsx src/server.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@truefoundry/trueforge-sdk": "0.188.0",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  }
+}

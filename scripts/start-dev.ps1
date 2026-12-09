@@ -25,19 +25,41 @@ Write-Host "Node:   $nodeVersion"
 Write-Host "npm:    $npmVersion"
 
 if (-not (Test-Path ".env")) {
-    Write-Host "[INFO] .env not found. Copy .env.example to .env before running services in Phase 1+." -ForegroundColor Yellow
+    Write-Host "[WARN] .env not found. Copy .env.example to .env and configure server-side keys before running live services." -ForegroundColor Yellow
+} else {
+    Write-Host "[PASS] .env present (gitignored)." -ForegroundColor Green
 }
+
+$lockTargets = @(
+    "frontend\package-lock.json",
+    "gateway\package-lock.json",
+    "infra\trueforge\package-lock.json",
+    "mcp-servers\healthcheck-mcp\package-lock.json",
+    "mcp-servers\nexora-hr-mcp\package-lock.json",
+    "mcp-servers\nexora-it-access-mcp\package-lock.json",
+    "mcp-servers\nexora-ticketing-mcp\package-lock.json",
+    "backend\requirements.txt"
+)
+foreach ($lt in $lockTargets) {
+    if (-not (Test-Path $lt)) {
+        throw "Missing pinned dependency manifest/lockfile: $lt"
+    }
+}
+Write-Host "[PASS] All 7 npm lockfiles and backend/requirements.txt present." -ForegroundColor Green
 
 if ($CheckOnly) {
     Write-Host "[OK] Environment check completed." -ForegroundColor Green
     exit 0
 }
 
-if (-not (Test-Path "backend/app/main.py") -and -not (Test-Path "frontend/package.json")) {
-    Write-Host "[INFO] Phase 0 skeleton active: backend/ and frontend/ services will be wired in Phases 1-3." -ForegroundColor Yellow
-    Write-Host "Use -CheckOnly to verify local prerequisites."
-    exit 0
-}
-
-Write-Host "[INFO] Starting available services..." -ForegroundColor Cyan
-# Phase 1+ service startup hooks will be added here as each service is implemented.
+Write-Host "=== AccessPilot AI 2.0 Local Services Launch Guide ===" -ForegroundColor Cyan
+Write-Host "Open PowerShell terminals from the repository root:"
+Write-Host "  1) powershell -ExecutionPolicy Bypass -File .\scripts\reset-db.ps1 -Force"
+Write-Host "  2) powershell -ExecutionPolicy Bypass -File .\scripts\start-backend.ps1"
+Write-Host "  3) powershell -ExecutionPolicy Bypass -File .\scripts\start-mcp-servers.ps1"
+Write-Host "  4) powershell -ExecutionPolicy Bypass -File .\scripts\start-trueforge.ps1"
+Write-Host "  5) powershell -ExecutionPolicy Bypass -File .\scripts\start-gateway.ps1"
+Write-Host "Then bootstrap TrueForge + MCP + specialist agents:"
+Write-Host "  6) powershell -ExecutionPolicy Bypass -File .\scripts\bootstrap-trueforge.ps1"
+Write-Host "And launch the Enterprise Mission Control Frontend (http://127.0.0.1:5173):"
+Write-Host "  7) powershell -ExecutionPolicy Bypass -File .\scripts\start-frontend.ps1"

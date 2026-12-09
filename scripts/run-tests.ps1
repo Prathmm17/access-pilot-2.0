@@ -71,23 +71,45 @@ Write-Host "[PASS] No secret-like VITE_* variables in .env.example." -Foreground
 
 # Run Phase 1+ test suites automatically when configured
 if (Test-Path "backend/requirements.txt") {
-    Write-Host "[INFO] Running pytest for backend/tests..." -ForegroundColor Cyan
-    & python -m pytest backend tests
+    Write-Host "[INFO] Running pytest for backend..." -ForegroundColor Cyan
+    $env:PYTHONPATH = Join-Path $RepoRoot "backend"
+    & python -m pytest backend/tests
     if ($LASTEXITCODE -ne 0) { throw "Backend pytest failed." }
 } else {
     Write-Host "[SKIP] backend/requirements.txt not yet present (Phase 1)." -ForegroundColor DarkGray
 }
 
+foreach ($mcpDir in @(
+    "mcp-servers/healthcheck-mcp",
+    "mcp-servers/nexora-hr-mcp",
+    "mcp-servers/nexora-it-access-mcp",
+    "mcp-servers/nexora-ticketing-mcp"
+)) {
+    if (Test-Path "$mcpDir/package.json") {
+        Write-Host "[INFO] Running $mcpDir typecheck..." -ForegroundColor Cyan
+        & npm.cmd --prefix $mcpDir run typecheck
+        if ($LASTEXITCODE -ne 0) { throw "$mcpDir typecheck failed." }
+    }
+}
+
 if (Test-Path "gateway/package.json") {
-    Write-Host "[INFO] Running gateway checks..." -ForegroundColor Cyan
-    & npm.cmd --prefix gateway run typecheck --if-present
+    Write-Host "[INFO] Running gateway typecheck, build, and tests..." -ForegroundColor Cyan
+    & npm.cmd --prefix gateway run typecheck
     if ($LASTEXITCODE -ne 0) { throw "Gateway typecheck failed." }
+    & npm.cmd --prefix gateway run build
+    if ($LASTEXITCODE -ne 0) { throw "Gateway build failed." }
+    & npm.cmd --prefix gateway test
+    if ($LASTEXITCODE -ne 0) { throw "Gateway tests failed." }
 } else {
-    Write-Host "[SKIP] gateway/package.json not yet present (Phase 2)." -ForegroundColor DarkGray
+    Write-Host "[SKIP] gateway/package.json not yet present (Phase 1)." -ForegroundColor DarkGray
 }
 
 if (Test-Path "frontend/package.json") {
-    Write-Host "[INFO] Running frontend checks..." -ForegroundColor Cyan
+    Write-Host "[INFO] Running frontend lint, unit tests, and production build..." -ForegroundColor Cyan
+    & npm.cmd --prefix frontend run lint
+    if ($LASTEXITCODE -ne 0) { throw "Frontend lint failed." }
+    & npm.cmd --prefix frontend run test
+    if ($LASTEXITCODE -ne 0) { throw "Frontend unit tests failed." }
     & npm.cmd --prefix frontend run build
     if ($LASTEXITCODE -ne 0) { throw "Frontend build failed." }
 } else {

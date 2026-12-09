@@ -44,3 +44,13 @@
 - `.env` and `*.db` / `*.sqlite` files are gitignored and never committed.
 - If a real secret is ever accidentally entered into a local file or log, rotate it immediately and purge it before committing.
 - Vulnerability or security-check failures block phase completion.
+- Secret & bundle hygiene verification is reproducible via `powershell -ExecutionPolicy Bypass -File .\scripts\secret-scan.ps1` (checking git-tracked artifacts, workspace sources, `frontend/dist/` bundles, and production/evaluation dataset separation).
+
+---
+
+## 5. Dependency Audit Posture (Phase 8 Baseline)
+
+- **First-Party Node Workspaces (`gateway/`, `frontend/`, `mcp-servers/*`):** Verified via `npm audit --json` with **0 vulnerabilities** (`0 critical / 0 high / 0 moderate / 0 low`).
+- **Backend Python Dependencies (`backend/requirements.txt`):** Verified against `api.osv.dev` PyPI batch advisory database across all `12` pinned packages (`0` known vulnerabilities).
+- **Upstream External TrueForge Runtime (`infra/trueforge/`, `@truefoundry/trueforge@0.188.0`):** Carries `9 high` transitive upstream npm advisories (`@anthropic-ai/sandbox-runtime`, `@daytona/sdk`, `@truefoundry/trueforge`, `@truefoundry/trueforge-core`, `engine.io-client`, `socket.io-client`, `tar`, `ws`, `zod`) inherent to the pinned upstream runtime. Mitigated by binding TrueForge strictly to `127.0.0.1:8790` behind the authenticated AccessPilot Gateway and disabling unauthenticated network exposure.
+- **Concurrent Approval & Argument Firewall Hardening:** Atomic optimistic-lock SQL `UPDATE` in `decide_approval_request` prevents TOCTOU double-approval races (`[200, 409]`), and recursive `FORBIDDEN_LLM_ARG_KEYS` blocks injected `approval_proof_token`, `bypass_hitl`, and `skip_policy` arguments with `403 POLICY_FIREWALL_DENIED`.

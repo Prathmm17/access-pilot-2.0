@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Reproducible Windows synthetic SQLite database reset script for AccessPilot AI 2.0.
-    Active once Phase 1 backend Alembic migrations and seed scripts are created.
+    Restricted to local synthetic development/test environments only.
 #>
 [CmdletBinding()]
 param(
@@ -14,8 +14,12 @@ Set-Location $RepoRoot
 
 Write-Host "=== AccessPilot AI 2.0 - Synthetic Database Reset ===" -ForegroundColor Cyan
 
+if ($env:APP_ENV -and $env:APP_ENV.ToLower() -notin @("development", "test")) {
+    throw "Refusing database reset when APP_ENV=$($env:APP_ENV). Restricted to development/test only."
+}
+
 if (-not (Test-Path "backend/alembic.ini")) {
-    Write-Host "[INFO] Phase 0 skeleton: backend/alembic.ini does not exist yet (scheduled for Phase 1)." -ForegroundColor Yellow
+    Write-Host "[INFO] backend/alembic.ini not found." -ForegroundColor Yellow
     exit 0
 }
 
@@ -30,6 +34,7 @@ foreach ($db in $dbFiles) {
     Write-Host "Removed $($db.Name)"
 }
 
+$env:PYTHONPATH = Join-Path $RepoRoot "backend"
 & python -m alembic -c backend/alembic.ini upgrade head
 if ($LASTEXITCODE -ne 0) { throw "Alembic upgrade failed." }
 

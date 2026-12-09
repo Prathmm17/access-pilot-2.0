@@ -26,8 +26,6 @@ This file tracks external specifications, templates, and schemas required by **A
 
 ## 3. Live TrueForge OpenAPI Schema (`openapi.json`) & Quickstart Verification
 
-- **Status:** **PENDING LOCAL CAPTURE** (TrueForge runtime not installed or booted in Phase 0, as dependency installation is deferred past Phase 0).
-- **Expected Sources:**
-  - `GET /api/openapi.json` from a running `@truefoundry/trueforge` instance (or `truefoundry/trueforge` repository `.github/fern/openapi/openapi.json`)
-  - Official quickstart documentation at `trueforge.dev/quickstart`
-- **Impact:** Exact HTTP request/response payload schemas for sessions, turns, sub-agents, memory, and HITL approval checkpoints must be captured and saved to `docs/reference/trueforge-openapi.json` in Phase 1A before implementing `gateway/` or `agent-config/`.
+- **Status:** **RESOLVED (2026-12-06)**
+- **Sources Verified:** `https://trueforge.dev/llms.txt`, `https://trueforge.dev/quickstart.md`, `https://trueforge.dev/openapi.json`, and installed `@truefoundry/trueforge@0.188.0` + `@truefoundry/trueforge-sdk@0.188.0`.
+- **Saved Reference:** [trueforge-openapi.json](trueforge-openapi.json) (`407,120` bytes) and [docs/TRUEFORGE_INTEGRATION.md](../TRUEFORGE_INTEGRATION.md).

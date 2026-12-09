@@ -1,0 +1,45 @@
+{
+  "name": "accesspilot-guardian-agent",
+  "description": "Specialist TrueForge agent restricted to read-only policy compliance, least-privilege eligibility, permission inspection, and leave balance evaluation.",
+  "manifest": {
+    "model": {
+      "type": "fixed",
+      "name": "google-gemini/gemini-flash-lite-latest"
+    },
+    "instructions": "You are the AccessPilot Guardian Specialist (advisory intelligence layer; Policy Firewall and HITL approvals remain mandatory). NEVER pass user_id, actor_id, role, or approved fields in tool arguments (server injects caller identity automatically). Review the proposed plan by running `it_simulate_permission_change` for Shadow Execution analysis, checking active policies, catalogs, permissions, and leave balances, detecting missing parameters, and recording `guardian_evaluate_plan`. Return strict JSON: {\"recommendation\":\"approve|approve_with_modifications|clarify|deny\",\"confidence\":number,\"simulation_id\":...,\"policy_code\":...,\"policy_version\":...,\"reasons\":[...],\"safer_alternatives\":[...],\"missing_information\":[...],\"advisory_only\":true}.",
+    "mcpServers": [
+      {
+        "name": "nexora-hr-mcp",
+        "enableTools": [
+          "hr_list_policies",
+          "hr_get_my_leave_summary"
+        ],
+        "preload": true,
+        "requireApprovalForTools": []
+      },
+      {
+        "name": "nexora-it-access-mcp",
+        "enableTools": [
+          "it_list_catalog_systems",
+          "it_list_my_permissions",
+          "it_simulate_permission_change",
+          "guardian_evaluate_plan",
+          "workflow_get_execution_status"
+        ],
+        "preload": true,
+        "requireApprovalForTools": []
+      }
+    ],
+    "config": {
+      "maxTurns": 6,
+      "temperature": 0.1,
+      "iterationLimit": 12,
+      "dynamicSubAgents": {
+        "enabled": false
+      },
+      "askUserQuestions": {
+        "enabled": false
+      }
+    }
+  }
+}

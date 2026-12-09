@@ -1,0 +1,113 @@
+# AccessPilot AI 2.0 — Shared Staging / Container Reference Stack
+# IMPORTANT: Standalone TrueForge remains internal/localhost-only on the private `internal_mesh` network.
+# Never expose TrueForge port 8790 or MCP ports 8792-8795 directly to the public internet without OIDC/mTLS.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: accesspilot
+      POSTGRES_USER: accesspilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in secret manager}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - internal_mesh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accesspilot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ..
+      dockerfile: infra/backend.Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      BACKEND_HOST: 0.0.0.0
+      BACKEND_PORT: 8000
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://accesspilot:${POSTGRES_PASSWORD}@postgres:5432/accesspilot}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set strong 32+ char JWT secret}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set strong internal service token}
+      ENABLE_FAILURE_INJECTION: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set explicit allowed HTTPS origin}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal_mesh
+
+  # Hosted/OIDC TrueForge control plane URL (preferred in production) OR private internal standalone container bound to loopback/VPC only
+  trueforge:
+    image: node:24-alpine
+    working_dir: /app/infra/trueforge
+    command: ["node", "node_modules/@truefoundry/trueforge/dist/cli.js"]
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8790
+      SQLITE_PATH: /data/trueforge.sqlite
+      OUTBOUND_URL_ALLOWED_HOSTS: '["backend","nexora-hr-mcp","nexora-it-access-mcp","nexora-ticketing-mcp","localhost","127.0.0.1"]'
+      TRUEFORGE_TOKEN: ${TRUEFORGE_TOKEN:-}
+    volumes:
+      - ..:/app:ro
+      - tf_data:/data
+    # Intentionally NOT published externally — accessible only over private internal_mesh
+    expose:
+      - "8790"
+    networks:
+      - internal_mesh
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: infra/gateway.Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      GATEWAY_HOST: 0.0.0.0
+      GATEWAY_PORT: 8080
+      TRUEFORGE_BASE_URL: ${TRUEFORGE_BASE_URL:-http://trueforge:8790}
+      TRUEFORGE_TOKEN: ${TRUEFORGE_TOKEN:-}
+      BACKEND_BASE_URL: http://backend:8000
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set strong internal service token}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ZEP_API_KEY: ${ZEP_API_KEY:-}
+      DAYTONA_API_KEY: ${DAYTONA_API_KEY:-}
+      ENABLE_FAILURE_INJECTION: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set explicit allowed HTTPS origin}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - backend
+      - trueforge
+    networks:
+      - internal_mesh
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: infra/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://127.0.0.1:8000}
+        VITE_GATEWAY_BASE_URL: ${VITE_GATEWAY_BASE_URL:-http://127.0.0.1:8080}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - gateway
+    networks:
+      - internal_mesh
+
+volumes:
+  pg_data:
+  tf_data:
+
+networks:
+  internal_mesh:
+    driver: bridge

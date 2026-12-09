@@ -1,0 +1,964 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Activity,
+  AlertTriangle,
+  Bot,
+  CheckCircle2,
+  GitBranch,
+  Layers,
+  Play,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Square,
+  Terminal,
+  Wifi,
+  WifiOff,
+  Wrench,
+} from 'lucide-react';
+import {
+  EmptyState,
+  ErrorBanner,
+  JsonDisclosure,
+  MetricTile,
+  Panel,
+  SectionHeader,
+  StatusBadge,
+  statusTone,
+} from '../components/ui';
+import { api, gatewayApi, streamGatewayTurn, subscribeGatewayTurn } from '../lib/api';
+import type {
+  Employee,
+  EnvironmentInfo,
+  FirewallBridge,
+  GatewaySession,
+  GatewayStreamEvent,
+} from '../types/api';
+
+interface MissionControlProps {
+  token: string;
+  user: Employee;
+  envInfo: EnvironmentInfo | null;
+  initialPrompt?: string;
+  onConsumeInitialPrompt?: () => void;
+  onOpenGraph: (sessionId?: string) => void;
+  onOpenApprovals: () => void;
+}
+
+type StreamState = 'idle' | 'streaming' | 'paused_hitl' | 'disconnected' | 'completed' | 'error';
+
+const ALLOWED_FAILURE_ROLES = new Set(['it_admin', 'hr_admin']);
+
+function normalizeHistoricalEvent(raw: Record<string, unknown>, idx: number): GatewayStreamEvent {
+  const inner = (raw.event && typeof raw.event === 'object' ? raw.event : raw) as Record<string, unknown>;
+  const eventType = String(inner.type ?? inner.event ?? raw.type ?? 'session.event');
+  return {
+    eventType,
+    id: typeof inner.id === 'string' ? inner.id : typeof raw.id === 'string' ? raw.id : `hist-${idx}`,
+    data: inner,
+    receivedAt:
+      typeof inner.createdAt === 'string'
+        ? inner.createdAt
+        : typeof raw.createdAt === 'string'
+          ? raw.createdAt
+          : new Date().toISOString(),
+  };
+}
+
+function extractTextField(d: Record<string, unknown>): string {
+  if (typeof d.text === 'string' && d.text) return d.text;
+  if (typeof d.textDelta === 'string' && d.textDelta) return d.textDelta;
+  if (typeof d.contentDelta === 'string' && d.contentDelta) return d.contentDelta;
+  if (typeof d.delta === 'string' && d.delta) return d.delta;
+  if (typeof d.content === 'string' && d.content) return d.content;
+  if (typeof d.message === 'string' && d.message) return d.message;
+  if (Array.isArray(d.content)) {
+    return d.content
+      .map((item) =>
+        item && typeof item === 'object' && 'text' in item
+          ? String((item as { text?: unknown }).text ?? '')
+          : typeof item === 'string'
+            ? item
+            : '',
+      )
+      .filter(Boolean)
+      .join('\n');
+  }
+  if (Array.isArray(d.input)) {
+    return d.input
+      .map((item) =>
+        item && typeof item === 'object' && 'content' in item
+          ? String((item as { content?: unknown }).content ?? '')
+          : '',
+      )
+      .filter(Boolean)
+      .join('\n');
+  }
+  if (Array.isArray(d.parts)) {
+    const partTexts = d.parts
+      .map((item) => {
+        if (!item || typeof item !== 'object') return '';
+        const rec = item as Record<string, unknown>;
+        if (typeof rec.text === 'string') return rec.text;
+        if (typeof rec.content === 'string') return rec.content;
+        if (typeof rec.name === 'string') return `[tool: ${rec.name}]`;
+        return '';
+      })
+      .filter(Boolean);
+    if (partTexts.length > 0) return partTexts.join(' ');
+  }
+  return '';
+}
+
+function summarizeEvent(ev: GatewayStreamEvent): {
+  title: string;
+  detail: string;
+  tone: 'teal' | 'amber' | 'red' | 'neutral' | 'blue';
+  icon: 'bot' | 'tool' | 'shield' | 'layers' | 'warn';
+} {
+  const d = ev.data;
+  const type = ev.eventType;
+
+  if (type === 'firewall.approval_pending') {
+    const tool = String(d.tool_name ?? d.toolName ?? 'sensitive_tool');
+    const policy = String(d.policy_code ?? 'POL');
+    const role = String(d.required_role ?? 'approver');
+    return {
+      title: `HITL Pause Required: ${tool}`,
+      detail: `Policy ${policy} requires explicit human approval by ${role}. Execution halted before backend mutation.`,
+      tone: 'amber',
+      icon: 'shield',
+    };
+  }
+  if (type === 'firewall.bridge_denied' || type === 'gateway.error') {
+    return {
+      title: type === 'firewall.bridge_denied' ? 'Policy Firewall Denied Action' : 'Gateway Runtime Error',
+      detail: String(d.reason ?? d.message ?? d.error ?? 'Operation blocked or failed.'),
+      tone: 'red',
+      icon: 'warn',
+    };
+  }
+  if (type === 'user.message') {
+    return {
+      title: 'Operator Instruction',
+      detail: extractTextField(d) || 'User message dispatched.',
+      tone: 'neutral',
+      icon: 'layers',
+    };
+  }
+  if (
+    type === 'thread.created' ||
+    Boolean(d.subagent) ||
+    (typeof d.agentName === 'string' && d.agentName !== 'accesspilot-helpdesk')
+  ) {
+    const agent = String(d.agentName ?? d.subagent ?? d.role ?? d.threadId ?? 'specialist-thread');
+    return {
+      title: `Sub-Agent Thread Active: ${agent}`,
+      detail: String(d.goal ?? d.task ?? d.message ?? 'TrueForge child thread spawned.'),
+      tone: 'blue',
+      icon: 'bot',
+    };
+  }
+  if (type.includes('compaction')) {
+    return {
+      title: type.includes('finished') ? 'Context Compaction Complete' : 'Context Compaction Started',
+      detail: String(d.summary ?? d.reason ?? 'Native TrueForge context window hygiene active.'),
+      tone: 'blue',
+      icon: 'layers',
+    };
+  }
+  if (type === 'tool.response' || type === 'tool.result' || d.toolName || d.tool_name) {
+    const toolName = String(d.toolName ?? d.tool_name ?? 'mcp_tool');
+    const ok = d.isError === true || d.error ? false : true;
+    const preview =
+      typeof d.output === 'string'
+        ? d.output
+        : typeof d.result === 'string'
+          ? d.result
+          : typeof d.content === 'string'
+            ? d.content
+            : 'Structured bounded MCP result received.';
+    return {
+      title: `Tool Response: ${toolName}`,
+      detail: preview.slice(0, 260),
+      tone: ok ? 'teal' : 'red',
+      icon: 'tool',
+    };
+  }
+  if (type === 'model.message' || d.message || d.content || d.text || d.toolCalls || d.tool_calls) {
+    const toolCalls = Array.isArray(d.toolCalls)
+      ? d.toolCalls
+      : Array.isArray(d.tool_calls)
+        ? d.tool_calls
+        : [];
+    const text = extractTextField(d);
+    if (toolCalls.length > 0) {
+      const names = toolCalls
+        .map((c) => (typeof c === 'object' && c ? String((c as Record<string, unknown>).name ?? (c as Record<string, unknown>).toolName ?? 'tool') : 'tool'))
+        .join(', ');
+      return {
+        title: `Agent Proposed Tool Invocation (${toolCalls.length})`,
+        detail: `Calling ${names}${text ? ` — ${text.slice(0, 140)}` : ''}`,
+        tone: 'blue',
+        icon: 'tool',
+      };
+    }
+    if (text) {
+      return {
+        title: 'Orchestrator Response',
+        detail: text.slice(0, 320),
+        tone: 'teal',
+        icon: 'bot',
+      };
+    }
+  }
+  if (type === 'turn.done' || type === 'turn.completed') {
+    return {
+      title: 'TrueForge Turn Completed',
+      detail: String(d.status ?? 'Turn stream finished cleanly.'),
+      tone: 'teal',
+      icon: 'bot',
+    };
+  }
+
+  return {
+    title: type,
+    detail: String(d.status ?? d.turnId ?? d.sessionId ?? 'Sanitized runtime telemetry event.'),
+    tone: 'neutral',
+    icon: 'layers',
+  };
+}
+
+export const MissionControl: React.FC<MissionControlProps> = ({
+  token,
+  user,
+  envInfo,
+  initialPrompt,
+  onConsumeInitialPrompt,
+  onOpenGraph,
+  onOpenApprovals,
+}) => {
+  const [sessions, setSessions] = useState<GatewaySession[]>([]);
+  const [selectedSessionId, setSelectedSessionId] = useState<string>('');
+  const [events, setEvents] = useState<GatewayStreamEvent[]>([]);
+  const [bridges, setBridges] = useState<FirewallBridge[]>([]);
+  const [prompt, setPrompt] = useState(initialPrompt ?? '');
+  const [newTitle, setNewTitle] = useState('');
+  const [testFailureMode, setTestFailureMode] = useState('none');
+  const [streamState, setStreamState] = useState<StreamState>('idle');
+  const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
+  const [lastEventId, setLastEventId] = useState<string | undefined>(undefined);
+  const [loadingSessions, setLoadingSessions] = useState(true);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [busyDecision, setBusyDecision] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const streamAbortRef = useRef<AbortController | null>(null);
+  const timelineEndRef = useRef<HTMLDivElement | null>(null);
+  const skipHistorySessionRef = useRef<string | null>(null);
+  const sendLockRef = useRef(false);
+  const decisionLockRef = useRef<Set<string>>(new Set());
+
+  const storageKey = `accesspilot.mission.${user.id}`;
+  const canInjectFaults = Boolean(envInfo?.demo_controls_enabled && ALLOWED_FAILURE_ROLES.has(user.role));
+
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved) as {
+          sessionId?: string;
+          turnId?: string;
+          lastEventId?: string;
+        };
+        if (parsed.sessionId && !selectedSessionId) setSelectedSessionId(parsed.sessionId);
+        if (parsed.turnId) setActiveTurnId(parsed.turnId);
+        if (parsed.lastEventId) setLastEventId(parsed.lastEventId);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!selectedSessionId) return;
+    try {
+      window.sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          sessionId: selectedSessionId,
+          turnId: activeTurnId,
+          lastEventId,
+        }),
+      );
+    } catch {
+      // Ignore storage error
+    }
+  }, [storageKey, selectedSessionId, activeTurnId, lastEventId]);
+
+  useEffect(() => {
+    if (initialPrompt) {
+      setPrompt(initialPrompt);
+      onConsumeInitialPrompt?.();
+    }
+  }, [initialPrompt, onConsumeInitialPrompt]);
+
+  const loadSessionsAndBridges = async () => {
+    setLoadingSessions(true);
+    setError(null);
+    try {
+      const [sessRes, bridgeRows] = await Promise.all([
+        gatewayApi.listSessions(token),
+        api.listBridges(token),
+      ]);
+      const list = sessRes.data ?? [];
+      setSessions(list);
+      setBridges(bridgeRows);
+      if (!selectedSessionId && list.length > 0) {
+        setSelectedSessionId(list[0].id);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reach TrueForge Gateway.');
+    } finally {
+      setLoadingSessions(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadSessionsAndBridges();
+    return () => {
+      streamAbortRef.current?.abort();
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!selectedSessionId) return;
+    if (skipHistorySessionRef.current === selectedSessionId) {
+      skipHistorySessionRef.current = null;
+      return;
+    }
+    let active = true;
+    setLoadingHistory(true);
+    setError(null);
+    void (async () => {
+      try {
+        const [evRes, bridgeRows] = await Promise.all([
+          gatewayApi.getSessionEvents(token, selectedSessionId),
+          api.listBridges(token),
+        ]);
+        if (!active) return;
+        const normalized = (evRes.data ?? []).map(normalizeHistoricalEvent);
+        setEvents(normalized);
+        setBridges(bridgeRows);
+
+        // Extract latest authoritative turnId & event id for seamless reconnect
+        let recoveredTurn: string | null = null;
+        let recoveredEventId: string | undefined;
+        normalized.forEach((ev) => {
+          if (ev.id && !ev.id.startsWith('hist-')) recoveredEventId = ev.id;
+          if (typeof ev.data.turnId === 'string') recoveredTurn = ev.data.turnId;
+        });
+        if (recoveredTurn) setActiveTurnId(recoveredTurn);
+        if (recoveredEventId) setLastEventId(recoveredEventId);
+        if (
+          bridgeRows.some(
+            (b) => b.status === 'pending' && b.trueforge_session_id === selectedSessionId,
+          )
+        ) {
+          setStreamState('paused_hitl');
+        }
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Failed to load session event history.');
+      } finally {
+        if (active) setLoadingHistory(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [selectedSessionId, token]);
+
+  useEffect(() => {
+    if (typeof timelineEndRef.current?.scrollIntoView === 'function') {
+      timelineEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [events.length]);
+
+  const sessionPendingBridges = useMemo(
+    () =>
+      bridges.filter(
+        (b) =>
+          b.status === 'pending' &&
+          (!selectedSessionId || b.trueforge_session_id === selectedSessionId),
+      ),
+    [bridges, selectedSessionId],
+  );
+
+  const metrics = useMemo(() => {
+    const subagents = new Set<string>();
+    let toolCalls = 0;
+    let compactions = 0;
+    events.forEach((ev) => {
+      const d = ev.data;
+      if (
+        ev.eventType === 'thread.created' ||
+        Boolean(d.subagent) ||
+        (typeof d.agentName === 'string' && d.agentName !== 'accesspilot-helpdesk')
+      ) {
+        subagents.add(String(d.agentName ?? d.subagent ?? d.threadId ?? 'specialist'));
+      }
+      if (Array.isArray(d.toolCalls)) toolCalls += d.toolCalls.length;
+      if (Array.isArray(d.tool_calls)) toolCalls += d.tool_calls.length;
+      if (ev.eventType === 'tool.response') toolCalls += 1;
+      if (ev.eventType.includes('compaction')) compactions += 1;
+    });
+    return {
+      eventsCount: events.length,
+      subagentsCount: subagents.size,
+      toolCalls,
+      compactions,
+      pendingHitl: sessionPendingBridges.length,
+    };
+  }, [events, sessionPendingBridges.length]);
+
+  const handleCreateSession = async (skipAutoHistory = false): Promise<string | null> => {
+    setError(null);
+    try {
+      const res = await gatewayApi.createSession(token, {
+        title: newTitle.trim() || `AccessPilot Ops (${user.employee_code})`,
+        agentName: 'accesspilot-helpdesk',
+      });
+      const created = res.data;
+      if (skipAutoHistory) {
+        skipHistorySessionRef.current = created.id;
+      }
+      setNewTitle('');
+      setSessions((prev) => [created, ...prev]);
+      setSelectedSessionId(created.id);
+      setEvents([]);
+      setActiveTurnId(null);
+      setLastEventId(undefined);
+      setStreamState('idle');
+      return created.id;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create TrueForge session.');
+      return null;
+    }
+  };
+
+  const handleIncomingEvent = (ev: GatewayStreamEvent) => {
+    if (ev.id) setLastEventId(ev.id);
+    if (typeof ev.data.turnId === 'string') {
+      setActiveTurnId(ev.data.turnId);
+    }
+    if (ev.eventType === 'firewall.approval_pending') {
+      setStreamState('paused_hitl');
+      void api.listBridges(token).then(setBridges).catch(() => {});
+    }
+    setEvents((prev) => {
+      if (ev.eventType.includes('delta') && ev.id) {
+        const idx = prev.findIndex((existing) => existing.id === ev.id);
+        const deltaObj = ev.data as Record<string, unknown>;
+        const deltaText = extractTextField(
+          (deltaObj.delta && typeof deltaObj.delta === 'object'
+            ? deltaObj.delta
+            : deltaObj) as Record<string, unknown>,
+        );
+        if (idx >= 0) {
+          const target = prev[idx];
+          const prevText = extractTextField(target.data);
+          const merged: GatewayStreamEvent = {
+            ...target,
+            data: {
+              ...target.data,
+              ...(deltaText ? { text: `${prevText}${deltaText}` } : {}),
+            },
+          };
+          const next = [...prev];
+          next[idx] = merged;
+          return next;
+        }
+      }
+      if (ev.id && prev.some((existing) => existing.id === ev.id)) {
+        return prev;
+      }
+      return [...prev, ev];
+    });
+  };
+
+  const handleSendTurn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prompt.trim() || sendLockRef.current || streamState === 'streaming') return;
+    sendLockRef.current = true;
+
+    try {
+      let targetSessionId = selectedSessionId;
+      if (!targetSessionId) {
+        const createdId = await handleCreateSession(true);
+        if (!createdId) return;
+        targetSessionId = createdId;
+      }
+
+      streamAbortRef.current?.abort();
+      setError(null);
+      setStreamState('streaming');
+
+      const sentText = prompt.trim();
+      setPrompt('');
+      setEvents((prev) => [
+        ...prev,
+        {
+          eventType: 'user.message',
+          id: `local-${Date.now()}`,
+          data: { text: sentText, actor: user.email },
+          receivedAt: new Date().toISOString(),
+        },
+      ]);
+
+      streamAbortRef.current = streamGatewayTurn({
+        token,
+        sessionId: targetSessionId,
+        message: sentText,
+        previousTurnId: activeTurnId ?? undefined,
+        testFailureMode: canInjectFaults && testFailureMode !== 'none' ? testFailureMode : undefined,
+        onEvent: handleIncomingEvent,
+        onError: (msg) => {
+          setStreamState('error');
+          setError(msg);
+        },
+        onComplete: () => {
+          setStreamState((curr) => (curr === 'paused_hitl' ? 'paused_hitl' : 'completed'));
+          void api.listBridges(token).then(setBridges).catch(() => {});
+        },
+      });
+    } finally {
+      sendLockRef.current = false;
+    }
+  };
+
+  const handleDisconnect = () => {
+    streamAbortRef.current?.abort();
+    setStreamState('disconnected');
+  };
+
+  const handleReconnect = async () => {
+    if (!selectedSessionId) return;
+    setError(null);
+    // Always sync authoritative persisted events + bridge state first
+    try {
+      const [evRes, bridgeRows] = await Promise.all([
+        gatewayApi.getSessionEvents(token, selectedSessionId),
+        api.listBridges(token),
+      ]);
+      const normalized = (evRes.data ?? []).map(normalizeHistoricalEvent);
+      setEvents(normalized);
+      setBridges(bridgeRows);
+
+      const hasPendingBridge = bridgeRows.some(
+        (b) => b.status === 'pending' && b.trueforge_session_id === selectedSessionId,
+      );
+      const lastEv = normalized[normalized.length - 1];
+      const isTurnAlreadyFinished =
+        lastEv && ['turn.done', 'turn.completed', 'turn.cancelled'].includes(lastEv.eventType);
+
+      if (hasPendingBridge) {
+        setStreamState('paused_hitl');
+        return;
+      }
+      if (isTurnAlreadyFinished || !activeTurnId) {
+        setStreamState(isTurnAlreadyFinished ? 'completed' : 'idle');
+        return;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Authoritative session sync failed.');
+      return;
+    }
+
+    streamAbortRef.current?.abort();
+    setStreamState('streaming');
+    streamAbortRef.current = subscribeGatewayTurn({
+      token,
+      sessionId: selectedSessionId,
+      turnId: activeTurnId,
+      afterEventId: lastEventId,
+      onEvent: handleIncomingEvent,
+      onError: (msg) => {
+        setStreamState('error');
+        setError(msg);
+      },
+      onComplete: () => {
+        setStreamState((curr) => (curr === 'paused_hitl' ? 'paused_hitl' : 'completed'));
+        void api.listBridges(token).then(setBridges).catch(() => {});
+      },
+    });
+  };
+
+  const handleCancelRun = async () => {
+    if (!selectedSessionId) return;
+    try {
+      await gatewayApi.cancelSession(token, selectedSessionId);
+      streamAbortRef.current?.abort();
+      setStreamState('idle');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Cancel request rejected by gateway.');
+    }
+  };
+
+  const handleInlineBridgeDecision = async (bridge: FirewallBridge, decision: 'approved' | 'rejected') => {
+    if (decisionLockRef.current.has(bridge.id)) return;
+    decisionLockRef.current.add(bridge.id);
+    setBusyDecision(bridge.id);
+    setError(null);
+    try {
+      await gatewayApi.decideBridge(token, bridge.id, {
+        decision,
+        reason:
+          decision === 'approved'
+            ? `Verified & approved by ${user.employee_code} (${user.role}) in Mission Control.`
+            : `Denied by ${user.employee_code} (${user.role}) in Mission Control.`,
+        expected_version: bridge.version,
+      });
+      await loadSessionsAndBridges();
+      if (selectedSessionId) {
+        const refreshed = await gatewayApi.getSessionEvents(token, selectedSessionId);
+        setEvents((refreshed.data ?? []).map(normalizeHistoricalEvent));
+      }
+      setStreamState('completed');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'HITL decision failed policy check.');
+    } finally {
+      decisionLockRef.current.delete(bridge.id);
+      setBusyDecision(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <SectionHeader
+        eyebrow="TrueForge Live Runtime"
+        title="Agent Mission Control"
+        description="Real-time SSE execution telemetry, specialist sub-agent threads, Policy Firewall pauses, and controlled fault testing."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenGraph(selectedSessionId || undefined)}
+              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-3 py-1.5 text-xs font-medium text-text-primary transition hover:border-accent-teal focus-ring"
+            >
+              <GitBranch className="h-3.5 w-3.5 text-accent-teal" />
+              Open Execution Graph
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadSessionsAndBridges()}
+              className="inline-flex items-center gap-1.5 rounded border border-border-default bg-surface-raised px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:text-text-primary focus-ring"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Sync
+            </button>
+          </div>
+        }
+      />
+
+      {error && <ErrorBanner message={error} onRetry={() => void loadSessionsAndBridges()} />}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <MetricTile
+          label="Stream Status"
+          value={streamState.toUpperCase()}
+          tone={streamState === 'paused_hitl' ? 'amber' : streamState === 'error' ? 'red' : 'teal'}
+          icon={<Activity className="h-4 w-4" />}
+        />
+        <MetricTile label="Sanitized Events" value={metrics.eventsCount} icon={<Terminal className="h-4 w-4" />} />
+        <MetricTile
+          label="Sub-Agent Threads"
+          value={metrics.subagentsCount}
+          tone="blue"
+          icon={<Bot className="h-4 w-4" />}
+        />
+        <MetricTile label="Tool Calls" value={metrics.toolCalls} icon={<Wrench className="h-4 w-4" />} />
+        <MetricTile
+          label="HITL Pending"
+          value={metrics.pendingHitl}
+          tone={metrics.pendingHitl > 0 ? 'amber' : 'neutral'}
+          hint={metrics.compactions > 0 ? `${metrics.compactions} compaction event(s)` : undefined}
+          icon={<ShieldAlert className="h-4 w-4" />}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        {/* Session selector sidebar */}
+        <Panel
+          title="TrueForge Sessions"
+          subtitle="Scoped to your authenticated user/role"
+          className="xl:col-span-4"
+        >
+          <div className="space-y-3">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="New session title..."
+                aria-label="New session title"
+                className="flex-1 rounded border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-ring"
+              />
+              <button
+                type="button"
+                onClick={() => void handleCreateSession()}
+                className="inline-flex items-center gap-1 rounded bg-accent-teal px-2.5 py-1.5 text-xs font-semibold text-surface-base transition hover:opacity-90 focus-ring"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New
+              </button>
+            </div>
+
+            {loadingSessions ? (
+              <p className="text-xs text-text-muted">Loading gateway sessions...</p>
+            ) : sessions.length === 0 ? (
+              <EmptyState
+                title="No TrueForge sessions"
+                description="Create a session or submit a prompt to launch the AccessPilot orchestrator."
+              />
+            ) : (
+              <div className="max-h-[430px] space-y-1.5 overflow-y-auto pr-1">
+                {sessions.map((s) => {
+                  const selected = s.id === selectedSessionId;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setSelectedSessionId(s.id)}
+                      className={`w-full rounded border px-3 py-2 text-left transition focus-ring ${
+                        selected
+                          ? 'border-accent-teal bg-surface-elevated'
+                          : 'border-border-subtle bg-surface-base/60 hover:border-border-default'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold text-text-primary">
+                          {s.title || 'AccessPilot Session'}
+                        </span>
+                        {selected && <StatusBadge label="ACTIVE" tone="teal" />}
+                      </div>
+                      <p className="mt-1 truncate font-mono text-[11px] text-text-muted">{s.id}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </Panel>
+
+        {/* Live Telemetry & Stream Console */}
+        <Panel
+          title="Live Orchestrator & Sub-Agent Stream"
+          subtitle={selectedSessionId ? `Session: ${selectedSessionId}` : 'Select or create a session'}
+          className="xl:col-span-8"
+          actions={
+            <div className="flex flex-wrap items-center gap-1.5">
+              {streamState === 'streaming' ? (
+                <button
+                  type="button"
+                  onClick={handleDisconnect}
+                  className="inline-flex items-center gap-1 rounded border border-status-amber/40 bg-status-amber/10 px-2.5 py-1 text-[11px] font-medium text-status-amber focus-ring"
+                >
+                  <WifiOff className="h-3 w-3" />
+                  Disconnect SSE
+                </button>
+              ) : (
+                activeTurnId && (
+                  <button
+                    type="button"
+                    onClick={handleReconnect}
+                    className="inline-flex items-center gap-1 rounded border border-accent-teal/40 bg-accent-teal/10 px-2.5 py-1 text-[11px] font-medium text-accent-teal focus-ring"
+                  >
+                    <Wifi className="h-3 w-3" />
+                    Reconnect Turn
+                  </button>
+                )
+              )}
+              {selectedSessionId && (
+                <button
+                  type="button"
+                  onClick={() => void handleCancelRun()}
+                  className="inline-flex items-center gap-1 rounded border border-status-red/40 bg-status-red/10 px-2.5 py-1 text-[11px] font-medium text-status-red focus-ring"
+                >
+                  <Square className="h-3 w-3" />
+                  Cancel
+                </button>
+              )}
+            </div>
+          }
+        >
+          {/* Pending HITL Bridge Alert Banner */}
+          {sessionPendingBridges.length > 0 && (
+            <div className="mb-4 space-y-2">
+              {sessionPendingBridges.map((bridge) => {
+                const isSelf = bridge.requester_id === user.id;
+                const roleMismatch = user.role !== bridge.required_role;
+                const canDecide = !isSelf && !roleMismatch;
+                return (
+                  <div
+                    key={bridge.id}
+                    className="rounded border border-status-amber/40 bg-status-amber/10 p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <ShieldAlert className="h-4 w-4 text-status-amber" />
+                        <span className="text-xs font-semibold text-text-primary">
+                          Native TrueForge Approval Pause — {bridge.mcp_server}.{bridge.tool_name}
+                        </span>
+                      </div>
+                      <StatusBadge label={`REQUIRED: ${bridge.required_role.toUpperCase()}`} tone="amber" />
+                    </div>
+                    <p className="mt-1.5 text-xs text-text-secondary">
+                      Resource <span className="font-mono text-text-primary">{bridge.resource_type}:{bridge.resource_id}</span>{' '}
+                      • Policy <span className="font-mono text-text-primary">{bridge.policy_code}</span> ({bridge.policy_version})
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      {canDecide ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busyDecision === bridge.id}
+                            onClick={() => void handleInlineBridgeDecision(bridge, 'approved')}
+                            className="inline-flex items-center gap-1 rounded bg-accent-teal px-2.5 py-1 text-xs font-semibold text-surface-base disabled:opacity-50 focus-ring"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Approve & Resume Turn
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyDecision === bridge.id}
+                            onClick={() => void handleInlineBridgeDecision(bridge, 'rejected')}
+                            className="inline-flex items-center gap-1 rounded border border-status-red/50 bg-status-red/15 px-2.5 py-1 text-xs font-semibold text-status-red disabled:opacity-50 focus-ring"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-[11px] font-medium text-status-amber">
+                          {isSelf
+                            ? 'Self-approval blocked by Policy Firewall.'
+                            : `Waiting for ${bridge.required_role} review.`}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={onOpenApprovals}
+                        className="ml-auto text-[11px] font-medium text-accent-teal hover:underline"
+                      >
+                        Open Approval Center →
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Event stream container */}
+          <div className="mb-4 max-h-[380px] space-y-2 overflow-y-auto rounded border border-border-subtle bg-surface-base p-3">
+            {loadingHistory ? (
+              <p className="text-xs text-text-muted">Fetching sanitized session timeline...</p>
+            ) : events.length === 0 ? (
+              <EmptyState
+                title="Awaiting prompt"
+                description="Send an IT/HR access, onboarding, leave, or incident diagnosis instruction to start live orchestration."
+              />
+            ) : (
+              events.map((ev, index) => {
+                const summary = summarizeEvent(ev);
+                return (
+                  <motion.div
+                    key={`${ev.id ?? 'ev'}-${index}`}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.14 }}
+                    className="rounded border border-border-subtle bg-surface-panel p-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {summary.icon === 'bot' && <Bot className="h-3.5 w-3.5 text-accent-teal" />}
+                        {summary.icon === 'tool' && <Wrench className="h-3.5 w-3.5 text-status-blue" />}
+                        {summary.icon === 'shield' && <ShieldCheck className="h-3.5 w-3.5 text-status-amber" />}
+                        {summary.icon === 'layers' && <Layers className="h-3.5 w-3.5 text-text-secondary" />}
+                        {summary.icon === 'warn' && <AlertTriangle className="h-3.5 w-3.5 text-status-red" />}
+                        <span className="text-xs font-semibold text-text-primary">{summary.title}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <StatusBadge label={ev.eventType} tone={statusTone(summary.tone)} />
+                        <span className="font-mono text-[10px] text-text-muted">
+                          {new Date(ev.receivedAt).toLocaleTimeString()}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-text-secondary">
+                      {summary.detail}
+                    </p>
+                    <div className="mt-1.5">
+                      <JsonDisclosure label="Event Telemetry" data={ev.data} />
+                    </div>
+                  </motion.div>
+                );
+              })
+            )}
+            <div ref={timelineEndRef} />
+          </div>
+
+          {/* Prompt Composer */}
+          <form onSubmit={(e) => void handleSendTurn(e)} className="space-y-2.5">
+            <label htmlFor="mission-prompt" className="block text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+              Dispatch Task to AccessPilot Main Orchestrator
+            </label>
+            <textarea
+              id="mission-prompt"
+              rows={3}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Example: Grant temporary write access to repo payments-core for emp-001 to fix checkout latency, check policy POL-IT-ACCESS, simulate via Shadow Engine, and request HITL approval."
+              className="w-full rounded border border-border-default bg-surface-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus-ring"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {canInjectFaults ? (
+                <div className="flex items-center gap-2 rounded border border-status-amber/30 bg-status-amber/5 px-2.5 py-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-status-amber">
+                    Synthetic Dev Testing Only:
+                  </span>
+                  <select
+                    aria-label="Synthetic failure injection mode"
+                    value={testFailureMode}
+                    onChange={(e) => setTestFailureMode(e.target.value)}
+                    className="rounded border border-border-default bg-surface-base px-2 py-0.5 text-[11px] text-text-primary focus-ring"
+                  >
+                    <option value="none">Normal Execution</option>
+                    <option value="timeout">Inject Gateway Timeout</option>
+                    <option value="service_failure">Inject Downstream Failure</option>
+                    <option value="silent_noop">Inject Silent No-Op (Proof Test)</option>
+                  </select>
+                </div>
+              ) : (
+                <span className="text-[11px] text-text-muted">
+                  All state-changing tools enforce TrueForge HITL approval & Policy Firewall.
+                </span>
+              )}
+
+              <button
+                type="submit"
+                disabled={streamState === 'streaming' || !prompt.trim()}
+                className="inline-flex items-center gap-1.5 rounded bg-accent-teal px-3.5 py-1.5 text-xs font-semibold text-surface-base transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-ring"
+              >
+                <Play className="h-3.5 w-3.5" />
+                {streamState === 'streaming' ? 'Streaming...' : 'Run Orchestrator'}
+              </button>
+            </div>
+          </form>
+        </Panel>
+      </div>
+    </div>
+  );
+};
