@@ -1,0 +1,33 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "frontend",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
+    },
+    "backend": {
+      "root": "backend",
+      "entrypoint": "app/main.py"
+    },
+    "gateway": {
+      "root": "gateway",
+      "entrypoint": "src/vercel.ts",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "backend",
+          "format": "url",
+          "env": "ACCESSPILOT_BACKEND_URL"
+        }
+      ]
+    }
+  },
+  "rewrites": [
+    { "source": "/healthz", "destination": { "service": "backend" } },
+    { "source": "/api/v1/(.*)", "destination": { "service": "backend" } },
+    { "source": "/api/gateway/(.*)", "destination": { "service": "gateway" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
+}

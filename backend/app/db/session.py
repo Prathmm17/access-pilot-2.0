@@ -16,8 +16,19 @@ def create_db_engine(settings: Settings | None = None) -> Engine:
     cfg = settings or get_settings()
     url = cfg.resolved_database_url
     _ensure_sqlite_parent_dir(url)
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    engine = create_engine(url, connect_args=connect_args, future=True)
+    is_sqlite = url.startswith("sqlite")
+    connect_args = {"check_same_thread": False} if is_sqlite else {}
+    engine_kwargs = (
+        {"connect_args": connect_args, "future": True}
+        if is_sqlite
+        else {
+            "connect_args": connect_args,
+            "future": True,
+            "pool_pre_ping": True,
+            "pool_recycle": 300,
+        }
+    )
+    engine = create_engine(url, **engine_kwargs)
 
     if url.startswith("sqlite"):
 

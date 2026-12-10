@@ -74,7 +74,7 @@ services:
       GATEWAY_PORT: 8080
       TRUEFORGE_BASE_URL: ${TRUEFORGE_BASE_URL:-http://trueforge:8790}
       TRUEFORGE_TOKEN: ${TRUEFORGE_TOKEN:-}
-      BACKEND_BASE_URL: http://backend:8000
+      ACCESSPILOT_BACKEND_URL: http://backend:8000
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set strong internal service token}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ZEP_API_KEY: ${ZEP_API_KEY:-}

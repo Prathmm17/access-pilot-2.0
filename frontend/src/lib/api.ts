@@ -30,12 +30,24 @@ import type {
   WorkflowPlan,
 } from '../types/api';
 
+function resolveDefaultServiceBase(localFallback: string): string {
+  if (
+    typeof window !== 'undefined' &&
+    window.location.hostname !== '127.0.0.1' &&
+    window.location.hostname !== 'localhost' &&
+    !window.location.hostname.endsWith('.github.io')
+  ) {
+    return '';
+  }
+  return localFallback;
+}
+
 const BACKEND_BASE = (
-  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+  import.meta.env.VITE_API_BASE_URL ?? resolveDefaultServiceBase('http://127.0.0.1:8000')
 ).replace(/\/+$/, '');
 
 const GATEWAY_BASE = (
-  import.meta.env.VITE_GATEWAY_BASE_URL || 'http://127.0.0.1:8080'
+  import.meta.env.VITE_GATEWAY_BASE_URL ?? resolveDefaultServiceBase('http://127.0.0.1:8080')
 ).replace(/\/+$/, '');
 
 export class ApiError extends Error {

@@ -22,6 +22,7 @@ from app.api.routes import (
 from app.core.config import get_settings
 from app.core.logging import configure_logging, correlation_id_ctx
 from app.core.problem_radar import run_problem_radar_scan
+from app.db.bootstrap import ensure_postgres_bootstrapped
 from app.db.session import get_engine, get_session_factory
 
 settings = get_settings()
@@ -31,6 +32,7 @@ logger = logging.getLogger("accesspilot.backend")
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
+    ensure_postgres_bootstrapped(get_settings())
     stop_event = asyncio.Event()
     radar_task: asyncio.Task[None] | None = None
 

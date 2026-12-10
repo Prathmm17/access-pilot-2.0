@@ -1,6 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     backend_port: int = Field(default=8000, alias="BACKEND_PORT")
     database_url: str = Field(
         default="sqlite:///./backend/accesspilot_dev.db",
-        alias="DATABASE_URL",
+        validation_alias=AliasChoices("DATABASE_URL", "POSTGRES_URL"),
     )
     jwt_secret_key: str = Field(
         default="dev-only-synthetic-jwt-secret-key-min-32-chars",
@@ -65,6 +65,10 @@ class Settings(BaseSettings):
             rel = self.database_url[len(prefix) :]
             abs_path = (REPO_ROOT / rel).resolve()
             return f"sqlite:///{abs_path.as_posix()}"
+        if self.database_url.startswith("postgres://"):
+            return "postgresql+psycopg://" + self.database_url[len("postgres://") :]
+        if self.database_url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + self.database_url[len("postgresql://") :]
         return self.database_url
 
     @property
