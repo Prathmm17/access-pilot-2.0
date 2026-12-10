@@ -25,6 +25,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
+  AccessPilotMark,
   EmptyState,
   ErrorBanner,
   JsonDisclosure,
@@ -225,9 +226,18 @@ function summarizeEvent(ev: GatewayStreamEvent): {
     }
   }
   if (type === 'turn.done' || type === 'turn.completed') {
+    const stateObj = (d.state && typeof d.state === 'object' ? d.state : null) as Record<string, unknown> | null;
+    if (stateObj?.status === 'error' || d.error) {
+      return {
+        title: 'TrueForge Turn Error',
+        detail: String(stateObj?.message ?? d.message ?? d.error ?? 'Runtime turn ended with an error.'),
+        tone: 'red',
+        kind: 'warn',
+      };
+    }
     return {
       title: 'TrueForge Turn Completed',
-      detail: String(d.status ?? 'Turn stream finished cleanly.'),
+      detail: String(stateObj?.message ?? d.status ?? 'Turn stream finished cleanly.'),
       tone: 'teal',
       kind: 'assistant',
     };
@@ -476,6 +486,13 @@ export const MissionControl: React.FC<MissionControlProps> = ({
       setStreamState('paused_hitl');
       void api.listBridges(token).then(setBridges).catch(() => {});
     }
+    if (ev.eventType === 'turn.done' || ev.eventType === 'turn.completed') {
+      const stateObj = (ev.data.state && typeof ev.data.state === 'object' ? ev.data.state : null) as Record<string, unknown> | null;
+      if (stateObj?.status === 'error') {
+        setStreamState('error');
+        setError(String(stateObj.message ?? 'TrueForge turn failed with runtime error.'));
+      }
+    }
     setEvents((prev) => {
       if (ev.eventType.includes('delta') && ev.id) {
         const idx = prev.findIndex((existing) => existing.id === ev.id);
@@ -548,7 +565,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
           setError(msg);
         },
         onComplete: () => {
-          setStreamState((curr) => (curr === 'paused_hitl' ? 'paused_hitl' : 'completed'));
+          setStreamState((curr) => (curr === 'paused_hitl' || curr === 'error' ? curr : 'completed'));
           void api.listBridges(token).then(setBridges).catch(() => {});
         },
       });
@@ -607,7 +624,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
         setError(msg);
       },
       onComplete: () => {
-        setStreamState((curr) => (curr === 'paused_hitl' ? 'paused_hitl' : 'completed'));
+        setStreamState((curr) => (curr === 'paused_hitl' || curr === 'error' ? curr : 'completed'));
         void api.listBridges(token).then(setBridges).catch(() => {});
       },
     });
@@ -664,7 +681,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
 
   const handleExportConversation = () => {
     const lines = [
-      `# AccessPilot AI 2.0 — Session Transcript`,
+      '# AccessPilot AI 2.0 — Session Transcript',
       `- Session: \`${selectedSessionId || 'new'}\``,
       `- Actor: ${user.full_name} (${user.employee_code}, ${user.role})`,
       `- Stream State: \`${streamState}\``,
@@ -681,34 +698,34 @@ export const MissionControl: React.FC<MissionControlProps> = ({
   return (
     <div className="space-y-4">
       <SectionHeader
-        eyebrow="AI Conversation Workspace"
+        eyebrow="TrueForge Live Runtime"
         title="Agent Mission Control"
-        description="Conversational TrueForge workspace with progressive execution timeline, specialist sub-agent threads, HITL checkpoints, and fault testing."
+        description="Real-time SSE conversation stream, specialist sub-agent delegations, Policy Firewall checkpoints, and controlled fault testing."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {onOpenTimeMachine && (
               <button
                 type="button"
                 onClick={onOpenTimeMachine}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] transition-colors hover:border-[#424248] hover:text-[#F5F5F5] focus-ring"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DCEF] bg-white px-3 py-1.5 text-xs font-medium text-[#5E5B72] hover:border-[#7C3AED]/45 hover:text-[#181826] focus-ring"
               >
-                <History className="h-3.5 w-3.5" />
+                <History className="h-3.5 w-3.5 text-[#7C3AED]" />
                 Time Machine
               </button>
             )}
             <button
               type="button"
               onClick={() => onOpenGraph(selectedSessionId || undefined)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] transition-colors hover:border-[#FF625D]/60 focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD3FA] bg-white px-3 py-1.5 text-xs font-semibold text-[#181826] hover:border-[#7C3AED] focus-ring"
             >
-              <GitBranch className="h-3.5 w-3.5 text-[#FF625D]" />
+              <GitBranch className="h-3.5 w-3.5 text-[#7C3AED]" />
               Open Execution Graph
             </button>
             <button
               type="button"
               onClick={handleExportConversation}
               disabled={events.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] transition-colors hover:text-[#F5F5F5] disabled:opacity-40 focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DCEF] bg-white px-3 py-1.5 text-xs font-medium text-[#5E5B72] hover:text-[#181826] disabled:opacity-45 focus-ring"
             >
               <Download className="h-3.5 w-3.5" />
               Export Transcript
@@ -716,7 +733,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
             <button
               type="button"
               onClick={() => void loadSessionsAndBridges()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] transition-colors hover:text-[#F5F5F5] focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DCEF] bg-white px-3 py-1.5 text-xs font-medium text-[#5E5B72] hover:text-[#181826] focus-ring"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Sync
@@ -728,31 +745,31 @@ export const MissionControl: React.FC<MissionControlProps> = ({
       {error && <ErrorBanner message={error} onRetry={() => void loadSessionsAndBridges()} />}
 
       {/* Compact Runtime Telemetry Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#303034] bg-[#1D1D21] px-3.5 py-2 text-xs">
+      <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-xs shadow-sm">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
-            <Activity className="h-3.5 w-3.5 text-[#FF625D]" />
-            <span className="text-[#929299]">Stream:</span>
+            <Activity className="h-3.5 w-3.5 text-[#7C3AED]" />
+            <span className="font-medium text-[#5E5B72]">Stream:</span>
             <StatusBadge
               label={streamState.toUpperCase()}
               tone={streamState === 'paused_hitl' ? 'amber' : streamState === 'error' ? 'red' : 'teal'}
             />
           </div>
-          <span className="font-mono text-[11px] text-[#929299]">
-            <Terminal className="mr-1 inline h-3 w-3 text-[#6E6E77]" />
-            Events <strong className="text-[#F5F5F5]">{metrics.eventsCount}</strong>
+          <span className="font-mono text-[11px] text-[#5E5B72]">
+            <Terminal className="mr-1 inline h-3 w-3 text-[#7E7B94]" />
+            Events <strong className="text-[#181826]">{metrics.eventsCount}</strong>
           </span>
-          <span className="font-mono text-[11px] text-[#929299]">
-            <Bot className="mr-1 inline h-3 w-3 text-sky-400" />
-            Sub-Agents <strong className="text-[#F5F5F5]">{metrics.subagentsCount}</strong>
+          <span className="font-mono text-[11px] text-[#5E5B72]">
+            <Bot className="mr-1 inline h-3 w-3 text-[#7C3AED]" />
+            Sub-Agents <strong className="text-[#181826]">{metrics.subagentsCount}</strong>
           </span>
-          <span className="font-mono text-[11px] text-[#929299]">
-            <Wrench className="mr-1 inline h-3 w-3 text-[#929299]" />
-            Tool Calls <strong className="text-[#F5F5F5]">{metrics.toolCalls}</strong>
+          <span className="font-mono text-[11px] text-[#5E5B72]">
+            <Wrench className="mr-1 inline h-3 w-3 text-[#EC4899]" />
+            Tool Calls <strong className="text-[#181826]">{metrics.toolCalls}</strong>
           </span>
-          <span className="font-mono text-[11px] text-[#929299]">
-            <ShieldAlert className="mr-1 inline h-3 w-3 text-amber-400" />
-            HITL Pending <strong className="text-[#F5F5F5]">{metrics.pendingHitl}</strong>
+          <span className="font-mono text-[11px] text-[#5E5B72]">
+            <ShieldAlert className="mr-1 inline h-3 w-3 text-amber-600" />
+            HITL Pending <strong className="text-[#181826]">{metrics.pendingHitl}</strong>
             {metrics.compactions > 0 ? ` · ${metrics.compactions} compact` : ''}
           </span>
         </div>
@@ -760,20 +777,20 @@ export const MissionControl: React.FC<MissionControlProps> = ({
         <button
           type="button"
           onClick={() => setShowAllTelemetry((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#252529] px-2 py-1 text-[11px] text-[#929299] hover:text-[#F5F5F5] focus-ring"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E3DCEF] bg-[#FAF8FE] px-2.5 py-1 text-[11px] font-medium text-[#5E5B72] hover:text-[#181826] focus-ring"
         >
           {showAllTelemetry ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
           {showAllTelemetry ? 'Full Execution Timeline' : 'Conversation Only'}
         </button>
       </div>
 
-      {/* Main Two-Column Raycast Workspace */}
+      {/* Main Two-Column Conversation Workspace */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Sessions Sidebar */}
-        <section className="xl:col-span-3 rounded-lg border border-[#303034] bg-[#1D1D21] flex flex-col overflow-hidden">
-          <div className="border-b border-[#303034] px-3.5 py-2.5">
-            <h2 className="text-xs font-semibold text-[#F5F5F5]">TrueForge Sessions</h2>
-            <p className="text-[11px] text-[#929299]">Scoped to {user.employee_code}</p>
+        <section className="glass-card xl:col-span-3 rounded-2xl flex flex-col overflow-hidden shadow-glass">
+          <div className="border-b border-[#EDE8F6] px-4 py-3">
+            <h2 className="text-xs font-bold text-[#181826]">TrueForge Sessions</h2>
+            <p className="text-[11px] text-[#68667A]">Scoped to {user.employee_code}</p>
           </div>
           <div className="p-3 space-y-2.5 flex-1">
             <div className="flex gap-1.5">
@@ -783,12 +800,12 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="New session title..."
                 aria-label="New session title"
-                className="min-w-0 flex-1 rounded-md border border-[#303034] bg-[#111113] px-2.5 py-1.5 text-xs text-[#F5F5F5] placeholder:text-[#6E6E77] focus:border-[#FF625D] focus:outline-none"
+                className="min-w-0 flex-1 rounded-xl border border-[#DDD3FA] bg-[#FAF8FE] px-2.5 py-1.5 text-xs text-[#181826] placeholder:text-[#9893AD] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => void handleCreateSession()}
-                className="inline-flex items-center gap-1 rounded-md bg-[#FF625D] px-2.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-95 focus-ring"
+                className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#9333EA] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-95 focus-ring"
               >
                 <Plus className="h-3.5 w-3.5" />
                 New
@@ -811,21 +828,19 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                       key={s.id}
                       type="button"
                       onClick={() => setSelectedSessionId(s.id)}
-                      className={`w-full rounded-lg border px-2.5 py-2 text-left transition-all duration-150 focus-ring ${
+                      className={`w-full rounded-xl border px-3 py-2 text-left transition-all duration-150 focus-ring ${
                         selected
-                          ? 'border-[#FF625D]/60 bg-[#252529]'
-                          : 'border-transparent bg-transparent hover:bg-[#252529]/60'
+                          ? 'border-[#DDD3FA] bg-gradient-to-r from-[#EFE9FE] to-[#F7ECFC]'
+                          : 'border-transparent hover:bg-[#FAF8FE]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-medium text-[#F5F5F5]">
+                        <span className="truncate text-xs font-semibold text-[#181826]">
                           {s.title || 'AccessPilot Session'}
                         </span>
-                        {selected && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#FF625D] shrink-0" aria-label="ACTIVE" />
-                        )}
+                        {selected && <span className="h-2 w-2 rounded-full bg-[#7C3AED] shrink-0" />}
                       </div>
-                      <p className="mt-0.5 truncate font-mono text-[10px] text-[#6E6E77]">{s.id}</p>
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-[#7E7B94]">{s.id}</p>
                     </button>
                   );
                 })}
@@ -835,13 +850,13 @@ export const MissionControl: React.FC<MissionControlProps> = ({
         </section>
 
         {/* Conversational Stream & Prompt Composer */}
-        <section className="xl:col-span-9 rounded-lg border border-[#303034] bg-[#1D1D21] flex flex-col overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#303034] px-4 py-2.5">
+        <section className="glass-card xl:col-span-9 rounded-2xl flex flex-col overflow-hidden shadow-glass">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE8F6] px-4 py-3">
             <div className="min-w-0">
-              <h2 className="text-xs font-semibold text-[#F5F5F5]">
+              <h2 className="text-xs font-bold text-[#181826]">
                 Live Orchestrator &amp; Sub-Agent Stream
               </h2>
-              <p className="font-mono text-[11px] text-[#929299] truncate">
+              <p className="font-mono text-[11px] text-[#68667A] truncate">
                 {selectedSessionId ? `Session: ${selectedSessionId}` : 'Select or create a session'}
               </p>
             </div>
@@ -850,7 +865,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                 <button
                   type="button"
                   onClick={handleDisconnect}
-                  className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-300 focus-ring"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 focus-ring"
                 >
                   <WifiOff className="h-3 w-3" />
                   Disconnect SSE
@@ -860,7 +875,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                   <button
                     type="button"
                     onClick={handleReconnect}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:border-emerald-500/50 focus-ring"
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 focus-ring"
                   >
                     <Wifi className="h-3 w-3" />
                     Reconnect Turn
@@ -871,7 +886,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCancelRun()}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1 text-[11px] font-medium text-[#FF625D] hover:border-[#FF625D]/60 focus-ring"
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 focus-ring"
                 >
                   <Square className="h-3 w-3" />
                   Cancel
@@ -891,20 +906,20 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                   return (
                     <div
                       key={bridge.id}
-                      className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5"
+                      className="rounded-2xl border border-amber-200 bg-amber-50/95 p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <ShieldAlert className="h-4 w-4 text-amber-400" />
-                          <span className="text-xs font-semibold text-[#F5F5F5]">
+                          <ShieldAlert className="h-4 w-4 text-amber-600" />
+                          <span className="text-xs font-bold text-[#181826]">
                             Native TrueForge Approval Pause — {bridge.mcp_server}.{bridge.tool_name}
                           </span>
                         </div>
                         <StatusBadge label={`REQUIRED: ${bridge.required_role.toUpperCase()}`} tone="amber" />
                       </div>
-                      <p className="mt-1.5 text-xs text-[#929299]">
-                        Resource <span className="font-mono text-[#F5F5F5]">{bridge.resource_type}:{bridge.resource_id}</span>{' '}
-                        • Policy <span className="font-mono text-[#F5F5F5]">{bridge.policy_code}</span> ({bridge.policy_version})
+                      <p className="mt-1.5 text-xs text-[#5E5B72]">
+                        Resource <span className="font-mono font-semibold text-[#181826]">{bridge.resource_type}:{bridge.resource_id}</span>{' '}
+                        • Policy <span className="font-mono font-semibold text-[#6D28D9]">{bridge.policy_code}</span> ({bridge.policy_version})
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         {canDecide ? (
@@ -913,7 +928,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                               type="button"
                               disabled={busyDecision === bridge.id}
                               onClick={() => void handleInlineBridgeDecision(bridge, 'approved')}
-                              className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-[#111113] disabled:opacity-50 focus-ring"
+                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 focus-ring"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               Approve &amp; Resume Turn
@@ -922,13 +937,13 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                               type="button"
                               disabled={busyDecision === bridge.id}
                               onClick={() => void handleInlineBridgeDecision(bridge, 'rejected')}
-                              className="inline-flex items-center gap-1 rounded-md border border-[#FF625D]/50 bg-[#FF625D]/15 px-3 py-1.5 text-xs font-semibold text-[#FF8A85] disabled:opacity-50 focus-ring"
+                              className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 focus-ring"
                             >
                               Reject
                             </button>
                           </>
                         ) : (
-                          <span className="text-[11px] font-medium text-amber-300">
+                          <span className="text-[11px] font-semibold text-amber-800">
                             {isSelf
                               ? 'Self-approval blocked by Policy Firewall.'
                               : `Waiting for ${bridge.required_role} review.`}
@@ -937,7 +952,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                         <button
                           type="button"
                           onClick={onOpenApprovals}
-                          className="ml-auto text-[11px] font-medium text-[#FF625D] hover:underline focus-ring rounded px-1"
+                          className="ml-auto text-[11px] font-semibold text-[#7C3AED] hover:underline focus-ring rounded px-1"
                         >
                           Open Approval Center →
                         </button>
@@ -951,7 +966,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
             {/* Conversational Feed */}
             <div
               ref={feedContainerRef}
-              className="max-h-[420px] space-y-2.5 overflow-y-auto rounded-lg border border-[#303034] bg-[#111113] p-3.5"
+              className="max-h-[430px] space-y-2.5 overflow-y-auto rounded-2xl border border-[#EDE8F6] bg-[#FAF8FE] p-3.5"
             >
               {loadingHistory ? (
                 <SkeletonList rows={4} />
@@ -977,23 +992,23 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                         initial={{ opacity: 0, y: 4 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.14 }}
-                        className={`rounded-lg border p-3 ${
+                        className={`rounded-2xl border p-3.5 ${
                           isUser
-                            ? 'ml-auto max-w-[90%] border-[#303034] bg-[#252529]'
+                            ? 'ml-auto max-w-[90%] border-[#DDD3FA] bg-gradient-to-r from-[#EFE9FE] to-[#F7ECFC]'
                             : isAssistant
-                              ? 'border-[#303034] border-l-2 border-l-[#FF625D] bg-[#1D1D21]'
-                              : 'border-[#26262B] bg-[#161619]'
+                              ? 'border-[#DDD3FA] border-l-4 border-l-[#7C3AED] bg-white shadow-sm'
+                              : 'border-[#E5E0F0] bg-white/90'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            {summary.kind === 'assistant' && <Bot className="h-3.5 w-3.5 text-[#FF625D] shrink-0" />}
-                            {summary.kind === 'tool' && <Wrench className="h-3.5 w-3.5 text-sky-400 shrink-0" />}
-                            {summary.kind === 'shield' && <ShieldCheck className="h-3.5 w-3.5 text-amber-400 shrink-0" />}
-                            {summary.kind === 'step' && <Layers className="h-3.5 w-3.5 text-[#929299] shrink-0" />}
-                            {summary.kind === 'warn' && <AlertTriangle className="h-3.5 w-3.5 text-[#FF625D] shrink-0" />}
-                            {summary.kind === 'user' && <Terminal className="h-3.5 w-3.5 text-[#929299] shrink-0" />}
-                            <span className="text-xs font-semibold text-[#F5F5F5] truncate">{summary.title}</span>
+                            {summary.kind === 'assistant' && <AccessPilotMark className="h-5 w-5 rounded-md" />}
+                            {summary.kind === 'tool' && <Wrench className="h-3.5 w-3.5 text-[#7C3AED] shrink-0" />}
+                            {summary.kind === 'shield' && <ShieldCheck className="h-3.5 w-3.5 text-amber-600 shrink-0" />}
+                            {summary.kind === 'step' && <Layers className="h-3.5 w-3.5 text-[#7E7B94] shrink-0" />}
+                            {summary.kind === 'warn' && <AlertTriangle className="h-3.5 w-3.5 text-rose-600 shrink-0" />}
+                            {summary.kind === 'user' && <Terminal className="h-3.5 w-3.5 text-[#6D28D9] shrink-0" />}
+                            <span className="text-xs font-bold text-[#181826] truncate">{summary.title}</span>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             {(isAssistant || isUser) && summary.detail && (
@@ -1001,22 +1016,22 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                                 type="button"
                                 onClick={() => void handleCopyText(summary.detail, index)}
                                 aria-label="Copy message"
-                                className="rounded p-1 text-[#6E6E77] hover:bg-[#252529] hover:text-[#F5F5F5] transition-colors focus-ring"
+                                className="rounded-lg p-1 text-[#7E7B94] hover:bg-[#F2ECFE] hover:text-[#181826] transition-colors focus-ring"
                               >
                                 {copiedIdx === index ? (
-                                  <Check className="h-3 w-3 text-emerald-400" />
+                                  <Check className="h-3.5 w-3.5 text-emerald-600" />
                                 ) : (
-                                  <Copy className="h-3 w-3" />
+                                  <Copy className="h-3.5 w-3.5" />
                                 )}
                               </button>
                             )}
                             <StatusBadge label={ev.eventType} tone={statusTone(summary.tone)} />
-                            <span className="font-mono text-[10px] text-[#6E6E77]">
+                            <span className="font-mono text-[10px] text-[#7E7B94]">
                               {new Date(ev.receivedAt).toLocaleTimeString()}
                             </span>
                           </div>
                         </div>
-                        <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-[#F5F5F5]/90">
+                        <p className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-[#27243A]">
                           {summary.detail}
                         </p>
                         <div className="mt-2">
@@ -1032,7 +1047,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
             <form onSubmit={(e) => void handleSendTurn(e)} className="space-y-2.5">
               <label
                 htmlFor="mission-prompt"
-                className="block text-[11px] font-medium text-[#929299]"
+                className="block text-xs font-semibold text-[#181826]"
               >
                 Dispatch Task to AccessPilot Main Orchestrator
               </label>
@@ -1042,19 +1057,19 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="Ask AccessPilot to run an access check, submit leave, investigate incidents, or produce a verified Proof-of-Work report..."
-                className="w-full rounded-lg border border-[#303034] bg-[#111113] px-3.5 py-2.5 text-sm text-[#F5F5F5] placeholder:text-[#6E6E77] transition-colors focus:border-[#FF625D] focus:outline-none"
+                className="w-full rounded-2xl border border-[#DDD3FA] bg-[#FAF8FE] px-4 py-3 text-sm text-[#181826] placeholder:text-[#9893AD] transition-colors focus:bg-white focus:border-[#7C3AED] focus:outline-none"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {canInjectFaults ? (
-                  <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300">
+                  <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5">
+                    <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-amber-800">
                       Synthetic Dev Testing Only:
                     </span>
                     <select
                       aria-label="Synthetic failure injection mode"
                       value={testFailureMode}
                       onChange={(e) => setTestFailureMode(e.target.value)}
-                      className="rounded border border-[#303034] bg-[#111113] px-2 py-0.5 text-[11px] text-[#F5F5F5] focus-ring"
+                      className="rounded-lg border border-amber-200 bg-white px-2 py-0.5 text-[11px] text-[#181826] focus-ring"
                     >
                       <option value="none">Normal Execution</option>
                       <option value="timeout">Inject Gateway Timeout</option>
@@ -1063,7 +1078,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                     </select>
                   </div>
                 ) : (
-                  <span className="text-[11px] text-[#6E6E77]">
+                  <span className="text-[11px] text-[#68667A]">
                     Sensitive tools pause automatically through Policy Firewall &amp; TrueForge HITL.
                   </span>
                 )}
@@ -1071,7 +1086,7 @@ export const MissionControl: React.FC<MissionControlProps> = ({
                 <button
                   type="submit"
                   disabled={streamState === 'streaming' || !prompt.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF625D] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45 focus-ring"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#9333EA] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45 focus-ring"
                 >
                   <Play className="h-3.5 w-3.5" />
                   {streamState === 'streaming' ? 'Streaming...' : 'Run Orchestrator'}

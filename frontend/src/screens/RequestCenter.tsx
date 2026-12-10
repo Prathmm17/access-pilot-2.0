@@ -46,7 +46,6 @@ export function RequestCenter({
   const [leaveReqs, setLeaveReqs] = useState<LeaveRequest[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
 
-  // Access form
   const [resType, setResType] = useState<'repo' | 'slack_channel' | 'dashboard'>('repo');
   const [resId, setResId] = useState('nexora/core-api');
   const [permLevel, setPermLevel] = useState<'read' | 'write' | 'admin'>('read');
@@ -57,13 +56,11 @@ export function RequestCenter({
   const [guardianRev, setGuardianRev] = useState<GuardianReview | null>(null);
   const [busyAction, setBusyAction] = useState(false);
 
-  // Leave form
   const [leaveType, setLeaveType] = useState<'annual' | 'sick' | 'casual'>('annual');
   const [startDate, setStartDate] = useState('2026-12-21');
   const [endDate, setEndDate] = useState('2026-12-22');
   const [leaveReason, setLeaveReason] = useState('Planned year-end time off.');
 
-  // Ticket form
   const [tCat, setTCat] = useState('vpn_network');
   const [tPrio, setTPrio] = useState('medium');
   const [tTitle, setTTitle] = useState('');
@@ -232,16 +229,16 @@ export function RequestCenter({
         title="Access, Leave & Support Requests"
         description="Submit governed requests directly to the Nexora Policy Backend or hand off to the TrueForge AI agent with Shadow preflight and HITL checkpoints."
         actions={
-          <div className="flex items-center gap-1 rounded-lg border border-[#303034] bg-[#1D1D21] p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-1">
             {(['access', 'leave', 'ticket'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setSubTab(tab)}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150 focus-ring ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 focus-ring ${
                   subTab === tab
-                    ? 'bg-[#252529] text-[#F5F5F5] border border-[#303034]'
-                    : 'text-[#929299] hover:text-[#F5F5F5] border border-transparent'
+                    ? 'bg-white text-[#6D28D9] border border-[#DDD3FA] shadow-sm'
+                    : 'text-[#5E5B72] hover:text-[#181826] border border-transparent'
                 }`}
               >
                 {tab === 'access' ? 'Access Request' : tab === 'leave' ? 'Leave Request' : 'IT Ticket'}
@@ -253,7 +250,7 @@ export function RequestCenter({
 
       {error && <ErrorBanner message={error} />}
       {notice && (
-        <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-mono text-emerald-300">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-mono font-medium text-emerald-800">
           {notice}
         </div>
       )}
@@ -268,7 +265,7 @@ export function RequestCenter({
             <form onSubmit={submitAccessRequest} className="space-y-3.5 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#929299] mb-1">Resource Type</label>
+                  <label className="block text-[11px] font-semibold text-[#5E5B72] mb-1">Resource Type</label>
                   <select
                     value={resType}
                     onChange={(e) => {
@@ -278,7 +275,7 @@ export function RequestCenter({
                       if (next === 'slack_channel' && channels[0]) setResId(channels[0].channel_name);
                       if (next === 'dashboard' && dashboards[0]) setResId(dashboards[0].slug);
                     }}
-                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs focus:border-[#FF625D] focus:outline-none"
+                    className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] text-xs focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                   >
                     <option value="repo">Git Repository</option>
                     <option value="slack_channel">Slack Channel</option>
@@ -287,11 +284,11 @@ export function RequestCenter({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-medium text-[#929299] mb-1">Target Resource</label>
+                  <label className="block text-[11px] font-semibold text-[#5E5B72] mb-1">Target Resource</label>
                   <select
                     value={resId}
                     onChange={(e) => setResId(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs font-mono focus:border-[#FF625D] focus:outline-none"
+                    className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] text-xs font-mono focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                   >
                     {catalogOptions.map((opt) => (
                       <option key={opt} value={opt}>
@@ -304,49 +301,49 @@ export function RequestCenter({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#929299] mb-1">Level</label>
+                  <label className="block text-[11px] font-semibold text-[#5E5B72] mb-1">Level</label>
                   <select
                     value={permLevel}
                     onChange={(e) => setPermLevel(e.target.value as 'read' | 'write' | 'admin')}
-                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs focus:border-[#FF625D] focus:outline-none"
+                    className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] text-xs focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                   >
                     <option value="read">read</option>
                     <option value="write">write</option>
                     <option value="admin">admin</option>
                   </select>
                 </div>
-                <label className="flex items-center gap-2 text-xs text-[#F5F5F5] pb-2">
+                <label className="flex items-center gap-2 text-xs font-medium text-[#181826] pb-2">
                   <input
                     type="checkbox"
                     checked={isTemp}
                     onChange={(e) => setIsTemp(e.target.checked)}
-                    className="rounded border-[#303034] bg-[#111113] accent-[#FF625D]"
+                    className="rounded border-[#DDD3FA] accent-[#7C3AED]"
                   />
                   Temporary Access
                 </label>
                 {isTemp && (
                   <div>
-                    <label className="block text-[11px] font-medium text-[#929299] mb-1">Hours</label>
+                    <label className="block text-[11px] font-semibold text-[#5E5B72] mb-1">Hours</label>
                     <input
                       type="number"
                       min={1}
                       max={720}
                       value={durationHours}
                       onChange={(e) => setDurationHours(Number(e.target.value))}
-                      className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs font-mono focus:border-[#FF625D] focus:outline-none"
+                      className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] text-xs font-mono focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                     />
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[#929299] mb-1">Business Justification</label>
+                <label className="block text-[11px] font-semibold text-[#5E5B72] mb-1">Business Justification</label>
                 <textarea
                   rows={2}
                   required
                   value={justification}
                   onChange={(e) => setJustification(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] text-xs focus:border-[#FF625D] focus:outline-none"
+                  className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] text-xs focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                 />
               </div>
 
@@ -355,15 +352,15 @@ export function RequestCenter({
                   type="button"
                   disabled={busyAction}
                   onClick={() => void runShadowAndGuardian()}
-                  className="px-3 py-2 text-xs font-medium bg-[#252529] hover:bg-[#303034] border border-[#303034] rounded-lg text-[#F5F5F5] flex items-center gap-1.5 transition-colors focus-ring"
+                  className="px-3 py-2 text-xs font-semibold bg-[#FAF8FE] hover:bg-white border border-[#DDD3FA] rounded-xl text-[#181826] flex items-center gap-1.5 transition-colors focus-ring"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                   Run Shadow + Guardian Preflight
                 </button>
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-3.5 py-2 text-xs font-semibold bg-[#FF625D] hover:opacity-95 text-white rounded-lg flex items-center gap-1.5 transition-opacity focus-ring"
+                  className="px-3.5 py-2 text-xs font-semibold bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:opacity-95 text-white rounded-xl flex items-center gap-1.5 transition-opacity focus-ring"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
                   Submit Direct Request
@@ -375,45 +372,45 @@ export function RequestCenter({
                       `Grant me ${isTemp ? `temporary ${durationHours}h ` : 'permanent '}${permLevel} access to ${resType} \`${resId}\` with justification: "${justification}". Simulate impact, verify policies, request HITL approval, and produce Proof of Work.`,
                     )
                   }
-                  className="px-3 py-2 text-xs font-medium bg-[#111113] hover:bg-[#252529] border border-[#303034] text-[#929299] hover:text-[#F5F5F5] rounded-lg flex items-center gap-1.5 transition-colors focus-ring"
+                  className="px-3 py-2 text-xs font-semibold bg-[#F2ECFE] hover:bg-[#E9DFFE] border border-[#DDD3FA] text-[#6D28D9] rounded-xl flex items-center gap-1.5 transition-colors focus-ring"
                 >
-                  <Bot className="w-3.5 h-3.5 text-[#FF625D]" />
+                  <Bot className="w-3.5 h-3.5" />
                   Launch in TrueForge Agent
                 </button>
               </div>
             </form>
 
             {(shadowSim || guardianRev) && (
-              <div className="mt-4 pt-4 border-t border-[#303034] space-y-2 text-xs">
+              <div className="mt-4 pt-4 border-t border-[#EDE8F6] space-y-2.5 text-xs">
                 {shadowSim && (
-                  <div className="p-3 bg-[#111113] border border-[#303034] rounded-lg space-y-1">
+                  <div className="p-3 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[#F5F5F5]">{shadowSim.simulation_id}</span>
+                      <span className="font-mono font-semibold text-[#181826]">{shadowSim.simulation_id}</span>
                       <StatusBadge
                         label={`Risk: ${shadowSim.privilege_escalation_risk ?? shadowSim.risk_level ?? 'unknown'} (${shadowSim.risk_score})`}
                       />
                     </div>
                     {shadowSim.policy_violations.length > 0 && (
-                      <p className="text-[#FF8A85]">
+                      <p className="text-rose-700 font-medium">
                         Violations: {shadowSim.policy_violations.map((v) => v.reason).join('; ')}
                       </p>
                     )}
                     {shadowSim.safer_alternatives.length > 0 && (
-                      <p className="text-emerald-300 font-mono text-[11px]">
+                      <p className="text-emerald-700 font-mono text-[11px]">
                         Safer alternative: {JSON.stringify(shadowSim.safer_alternatives[0])}
                       </p>
                     )}
                   </div>
                 )}
                 {guardianRev && (
-                  <div className="p-3 bg-[#111113] border border-[#303034] rounded-lg space-y-1">
+                  <div className="p-3 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[#F5F5F5]">
+                      <span className="font-mono font-semibold text-[#181826]">
                         {guardianRev.review_code} · {guardianRev.trueforge_agent_name}
                       </span>
                       <StatusBadge label={guardianRev.recommendation} />
                     </div>
-                    <p className="text-[#929299]">{guardianRev.reasons.join(' ')}</p>
+                    <p className="text-[#5E5B72]">{guardianRev.reasons.join(' ')}</p>
                   </div>
                 )}
               </div>
@@ -430,21 +427,18 @@ export function RequestCenter({
             ) : grants.length === 0 ? (
               <EmptyState title="No permission grants" description="No active or historical grants found." />
             ) : (
-              <div className="divide-y divide-[#26262B] max-h-[430px] overflow-y-auto pr-1">
+              <div className="divide-y divide-[#EDE8F6] max-h-[430px] overflow-y-auto pr-1">
                 {grants.map((g) => (
-                  <div
-                    key={g.id}
-                    className="py-2.5 flex items-start justify-between gap-3"
-                  >
+                  <div key={g.id} className="py-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-medium text-[#F5F5F5]">
+                        <span className="text-xs font-mono font-semibold text-[#181826]">
                           {g.resource_type}:{g.resource_id}
                         </span>
                         <StatusBadge label={g.permission_level} tone="blue" />
                       </div>
-                      <p className="text-[11px] text-[#929299] mt-1">{g.justification}</p>
-                      <p className="text-[11px] font-mono text-[#6E6E77] mt-0.5">
+                      <p className="text-[11px] text-[#5E5B72] mt-1">{g.justification}</p>
+                      <p className="text-[11px] font-mono text-[#7E7B94] mt-0.5">
                         {g.is_temporary && g.expires_at
                           ? `Expires ${new Date(g.expires_at).toLocaleString()}`
                           : 'Standing grant'}{' '}
@@ -469,11 +463,11 @@ export function RequestCenter({
           >
             <form onSubmit={submitLeaveForm} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-medium text-[#929299] mb-1">Leave Type</label>
+                <label className="block font-semibold text-[#5E5B72] mb-1">Leave Type</label>
                 <select
                   value={leaveType}
                   onChange={(e) => setLeaveType(e.target.value as 'annual' | 'sick' | 'casual')}
-                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
+                  className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                 >
                   <option value="annual">annual</option>
                   <option value="sick">sick</option>
@@ -482,39 +476,39 @@ export function RequestCenter({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-[#929299] mb-1">Start Date</label>
+                  <label className="block font-semibold text-[#5E5B72] mb-1">Start Date</label>
                   <input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] font-mono focus:border-[#FF625D] focus:outline-none"
+                    className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] font-mono focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-[#929299] mb-1">End Date</label>
+                  <label className="block font-semibold text-[#5E5B72] mb-1">End Date</label>
                   <input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] font-mono focus:border-[#FF625D] focus:outline-none"
+                    className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] font-mono focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block font-medium text-[#929299] mb-1">Reason</label>
+                <label className="block font-semibold text-[#5E5B72] mb-1">Reason</label>
                 <textarea
                   rows={2}
                   required
                   value={leaveReason}
                   onChange={(e) => setLeaveReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
+                  className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                 />
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-3.5 py-2 bg-[#FF625D] hover:opacity-95 text-white font-semibold rounded-lg flex items-center gap-1.5 focus-ring"
+                  className="px-3.5 py-2 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:opacity-95 text-white font-semibold rounded-xl flex items-center gap-1.5 focus-ring"
                 >
                   <CalendarDays className="w-3.5 h-3.5" /> Submit Leave Request
                 </button>
@@ -525,9 +519,9 @@ export function RequestCenter({
                       `Check my leave balance and POL-HR-LEAVE policy, simulate and submit a ${leaveType} leave request from ${startDate} to ${endDate} for "${leaveReason}", obtain HITL approval, verify balance update, and generate Proof of Work.`,
                     )
                   }
-                  className="px-3 py-2 bg-[#252529] hover:bg-[#303034] border border-[#303034] text-[#F5F5F5] rounded-lg flex items-center gap-1.5 focus-ring"
+                  className="px-3 py-2 bg-[#F2ECFE] hover:bg-[#E9DFFE] border border-[#DDD3FA] text-[#6D28D9] font-semibold rounded-xl flex items-center gap-1.5 focus-ring"
                 >
-                  <Play className="w-3.5 h-3.5 text-[#FF625D]" /> Run Autonomous Leave Workflow
+                  <Play className="w-3.5 h-3.5" /> Run Autonomous Leave Workflow
                 </button>
               </div>
             </form>
@@ -540,14 +534,14 @@ export function RequestCenter({
           >
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
               {balances.map((b) => (
-                <div key={b.id} className="p-3 bg-[#111113] border border-[#303034] rounded-lg">
-                  <div className="text-[11px] font-mono uppercase text-[#929299]">
+                <div key={b.id} className="p-3 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl">
+                  <div className="text-[11px] font-mono font-semibold uppercase text-[#6D28D9]">
                     {b.leave_type} ({b.year})
                   </div>
-                  <div className="text-lg font-semibold text-[#F5F5F5] tabular-nums mt-0.5">
+                  <div className="text-lg font-bold text-[#181826] tabular-nums mt-0.5">
                     {b.remaining_days}d left
                   </div>
-                  <div className="text-[11px] text-[#6E6E77] font-mono">
+                  <div className="text-[11px] text-[#7E7B94] font-mono">
                     Used {b.used_days} · Pending {b.pending_days}
                   </div>
                 </div>
@@ -556,17 +550,14 @@ export function RequestCenter({
             {leaveReqs.length === 0 ? (
               <EmptyState title="No leave requests" description="Submitted leave requests appear here." />
             ) : (
-              <div className="divide-y divide-[#26262B] max-h-64 overflow-y-auto">
+              <div className="divide-y divide-[#EDE8F6] max-h-64 overflow-y-auto">
                 {leaveReqs.map((lr) => (
-                  <div
-                    key={lr.id}
-                    className="py-2.5 flex items-center justify-between text-xs gap-3"
-                  >
+                  <div key={lr.id} className="py-2.5 flex items-center justify-between text-xs gap-3">
                     <div className="min-w-0">
-                      <span className="font-mono text-[#F5F5F5]">
+                      <span className="font-mono font-semibold text-[#181826]">
                         {lr.leave_type.toUpperCase()} · {lr.start_date} → {lr.end_date} ({lr.days_requested}d)
                       </span>
-                      <p className="text-[#929299] text-[11px] truncate">{lr.reason}</p>
+                      <p className="text-[#5E5B72] text-[11px] truncate">{lr.reason}</p>
                     </div>
                     <StatusBadge label={lr.status} />
                   </div>
@@ -587,11 +578,11 @@ export function RequestCenter({
             <form onSubmit={submitTicketForm} className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-[#929299] mb-1">Category</label>
+                  <label className="block font-semibold text-[#5E5B72] mb-1">Category</label>
                   <select
                     value={tCat}
                     onChange={(e) => setTCat(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
+                    className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                   >
                     <option value="vpn_network">vpn_network</option>
                     <option value="mfa_sso">mfa_sso</option>
@@ -602,11 +593,11 @@ export function RequestCenter({
                   </select>
                 </div>
                 <div>
-                  <label className="block font-medium text-[#929299] mb-1">Priority</label>
+                  <label className="block font-semibold text-[#5E5B72] mb-1">Priority</label>
                   <select
                     value={tPrio}
                     onChange={(e) => setTPrio(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
+                    className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                   >
                     <option value="low">low</option>
                     <option value="medium">medium</option>
@@ -618,7 +609,7 @@ export function RequestCenter({
                 </div>
               </div>
               <div>
-                <label className="block font-medium text-[#929299] mb-1">Title</label>
+                <label className="block font-semibold text-[#5E5B72] mb-1">Title</label>
                 <input
                   type="text"
                   required
@@ -626,11 +617,11 @@ export function RequestCenter({
                   value={tTitle}
                   onChange={(e) => setTTitle(e.target.value)}
                   placeholder="Concise summary of issue..."
-                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] placeholder:text-[#6E6E77] focus:border-[#FF625D] focus:outline-none"
+                  className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] placeholder:text-[#9893AD] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block font-medium text-[#929299] mb-1">Description</label>
+                <label className="block font-semibold text-[#5E5B72] mb-1">Description</label>
                 <textarea
                   rows={3}
                   required
@@ -638,13 +629,13 @@ export function RequestCenter({
                   value={tDesc}
                   onChange={(e) => setTDesc(e.target.value)}
                   placeholder="Include symptoms, error codes, or affected service..."
-                  className="w-full px-3 py-2 bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] placeholder:text-[#6E6E77] focus:border-[#FF625D] focus:outline-none"
+                  className="w-full px-3 py-2 bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] placeholder:text-[#9893AD] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
                 disabled={busyAction}
-                className="px-3.5 py-2 bg-[#FF625D] hover:opacity-95 text-white font-semibold rounded-lg flex items-center gap-1.5 focus-ring"
+                className="px-3.5 py-2 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:opacity-95 text-white font-semibold rounded-xl flex items-center gap-1.5 focus-ring"
               >
                 <TicketIcon className="w-3.5 h-3.5" /> Submit IT Ticket
               </button>
@@ -661,18 +652,15 @@ export function RequestCenter({
             ) : tickets.length === 0 ? (
               <EmptyState title="No tickets visible" description="Submitted tickets will appear here." />
             ) : (
-              <div className="divide-y divide-[#26262B] max-h-80 overflow-y-auto">
+              <div className="divide-y divide-[#EDE8F6] max-h-80 overflow-y-auto">
                 {tickets.map((t) => (
-                  <div
-                    key={t.id}
-                    className="py-2.5 flex items-start justify-between gap-3 text-xs"
-                  >
+                  <div key={t.id} className="py-2.5 flex items-start justify-between gap-3 text-xs">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[#FF8A85]">{t.ticket_code}</span>
-                        <span className="font-medium text-[#F5F5F5] truncate">{t.title}</span>
+                        <span className="font-mono font-semibold text-[#6D28D9]">{t.ticket_code}</span>
+                        <span className="font-semibold text-[#181826] truncate">{t.title}</span>
                       </div>
-                      <p className="text-[#929299] text-[11px] mt-0.5 line-clamp-2">{t.description}</p>
+                      <p className="text-[#5E5B72] text-[11px] mt-0.5 line-clamp-2">{t.description}</p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <StatusBadge label={t.status} />

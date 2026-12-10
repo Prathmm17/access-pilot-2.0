@@ -316,23 +316,23 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
             <button
               type="button"
               onClick={exportTraceJson}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-[#424248] focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD3FA] bg-white px-3 py-1.5 text-xs font-semibold text-[#181826] hover:border-[#7C3AED] focus-ring"
             >
-              <Download className="h-3.5 w-3.5 text-[#FF625D]" />
+              <Download className="h-3.5 w-3.5 text-[#7C3AED]" />
               Export JSON
             </button>
             <button
               type="button"
               onClick={exportTraceMarkdown}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-[#424248] focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DCEF] bg-white px-3 py-1.5 text-xs font-semibold text-[#181826] hover:border-[#7C3AED] focus-ring"
             >
-              <FileText className="h-3.5 w-3.5 text-[#929299]" />
+              <FileText className="h-3.5 w-3.5 text-[#EC4899]" />
               Export Report (.md)
             </button>
             <button
               type="button"
               onClick={() => void loadData()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] hover:text-[#F5F5F5] focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DCEF] bg-white px-3 py-1.5 text-xs font-medium text-[#5E5B72] hover:text-[#181826] focus-ring"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -343,14 +343,14 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
 
       {error && <ErrorBanner message={error} onRetry={() => void loadData()} />}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#303034] bg-[#1D1D21] px-4 py-2.5">
+      <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-medium text-[#929299]">Session Filter</span>
+          <span className="text-xs font-semibold text-[#5E5B72]">Session Filter</span>
           <select
             aria-label="Filter execution graph by TrueForge session"
             value={selectedSessionId}
             onChange={(e) => setSelectedSessionId(e.target.value)}
-            className="min-w-[260px] rounded-md border border-[#303034] bg-[#111113] px-3 py-1.5 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
+            className="min-w-[260px] rounded-xl border border-[#DDD3FA] bg-[#FAF8FE] px-3 py-1.5 text-xs text-[#181826] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
           >
             <option value="">All Scoped Sessions &amp; Workflows</option>
             {sessions.map((s) => (
@@ -360,7 +360,7 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
             ))}
           </select>
         </div>
-        <span className="font-mono text-xs text-[#929299]">
+        <span className="font-mono text-xs font-medium text-[#6D28D9]">
           {nodes.length} topological nodes rendered
         </span>
       </div>
@@ -382,14 +382,14 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
                 return (
                   <div
                     key={stageTitle}
-                    className="flex flex-col rounded-lg border border-[#303034] bg-[#111113] p-2.5"
+                    className="flex flex-col rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-2.5"
                   >
-                    <p className="mb-2 border-b border-[#26262B] pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#929299]">
+                    <p className="mb-2 border-b border-[#EDE8F6] pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#68667A]">
                       {stageTitle}
                     </p>
                     <div className="space-y-1.5">
                       {stageNodes.length === 0 ? (
-                        <p className="py-4 text-center text-[11px] text-[#6E6E77]">No nodes</p>
+                        <p className="py-4 text-center text-[11px] text-[#9893AD]">No nodes</p>
                       ) : (
                         stageNodes.map((node) => {
                           const active = selectedNode?.id === node.id;
@@ -398,17 +398,17 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
                               key={node.id}
                               type="button"
                               onClick={() => setSelectedNodeId(node.id)}
-                              className={`w-full overflow-hidden rounded-md border p-2 text-left transition-all duration-150 focus-ring ${
+                              className={`w-full overflow-hidden rounded-xl border p-2 text-left transition-all duration-150 focus-ring ${
                                 active
-                                  ? 'border-[#FF625D] bg-[#252529]'
-                                  : 'border-[#303034] bg-[#1D1D21] hover:border-[#424248]'
+                                  ? 'border-[#7C3AED] bg-gradient-to-r from-[#EFE9FE] to-[#F7ECFC] shadow-sm'
+                                  : 'border-[#E3DCEF] bg-white hover:border-[#7C3AED]/45'
                               }`}
                             >
-                              <span className="line-clamp-2 text-[11px] font-medium text-[#F5F5F5]">
+                              <span className="line-clamp-2 text-[11px] font-semibold text-[#181826]">
                                 {node.label}
                               </span>
                               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
-                                <span className="truncate font-mono text-[10px] text-[#6E6E77]">{node.kind}</span>
+                                <span className="truncate font-mono text-[10px] text-[#7E7B94]">{node.kind}</span>
                                 <StatusBadge label={node.status} tone={statusTone(node.status)} />
                               </div>
                             </button>
@@ -432,17 +432,17 @@ export const ExecutionGraph: React.FC<ExecutionGraphProps> = ({ token, initialSe
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     {selectedNode.kind === 'hitl_bridge' ? (
-                      <ShieldCheck className="h-4 w-4 text-amber-400 shrink-0" />
+                      <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0" />
                     ) : selectedNode.kind === 'proof_of_work' ? (
-                      <Sparkles className="h-4 w-4 text-emerald-400 shrink-0" />
+                      <Sparkles className="h-4 w-4 text-emerald-600 shrink-0" />
                     ) : (
-                      <GitBranch className="h-4 w-4 text-[#FF625D] shrink-0" />
+                      <GitBranch className="h-4 w-4 text-[#7C3AED] shrink-0" />
                     )}
-                    <h3 className="text-sm font-semibold text-[#F5F5F5] truncate">{selectedNode.label}</h3>
+                    <h3 className="text-sm font-bold text-[#181826] truncate">{selectedNode.label}</h3>
                   </div>
                   <StatusBadge label={selectedNode.status} tone={statusTone(selectedNode.status)} />
                 </div>
-                <p className="text-xs leading-relaxed text-[#929299]">{selectedNode.detail}</p>
+                <p className="text-xs leading-relaxed text-[#5E5B72]">{selectedNode.detail}</p>
                 <JsonDisclosure label="Structured Node Metadata" data={selectedNode.payload} />
               </div>
             ) : (

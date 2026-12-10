@@ -81,11 +81,16 @@ test.describe('AccessPilot Phase 7 Independent QA & E2E Suite', () => {
     await expect(page.getByRole('dialog', { name: /Global Command Palette/i })).toBeHidden();
     await expect(page.getByText(/Role Dispatch & Workflow Activity/i)).toBeVisible();
 
-    // Check horizontal overflow on Desktop (1440x900)
+    // Check horizontal overflow on Desktop (1440x900) and verify Plus Jakarta Sans + theme styling loaded
     const desktopOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(desktopOverflow).toBeLessThanOrEqual(2);
+    const fontLoaded = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return getComputedStyle(document.body).fontFamily;
+    });
+    expect(fontLoaded).toMatch(/Plus Jakarta Sans/i);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '02-dashboard-desktop-1440.png'), fullPage: true });
 
     // Laptop 1280x720

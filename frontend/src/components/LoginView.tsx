@@ -2,7 +2,7 @@ import { ArrowRight, Lock, Shield, UserCheck } from 'lucide-react';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { EnvironmentInfo } from '../types/api';
-import { AccessPilotMark, ErrorBanner, Kbd } from './ui';
+import { AccessPilotMark, AuroraHeaderBackdrop, ErrorBanner, Kbd } from './ui';
 
 interface DemoAccount {
   label: string;
@@ -70,34 +70,46 @@ export function LoginView({
   };
 
   return (
-    <div className="min-h-screen bg-[#111113] flex items-center justify-center p-4 sm:p-6">
+    <div className="relative min-h-screen overflow-hidden bg-[#F4F1FA] flex items-center justify-center p-4 sm:p-6">
+      <AuroraHeaderBackdrop />
+
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.16, ease: 'easeOut' }}
-        className="w-full max-w-[860px] grid grid-cols-1 lg:grid-cols-12 rounded-xl border border-[#303034] bg-[#1D1D21] shadow-raycast overflow-hidden"
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className="relative z-10 w-full max-w-[900px] grid grid-cols-1 lg:grid-cols-12 rounded-3xl border border-[#E3DCEF] bg-white/90 backdrop-blur-xl shadow-raycast overflow-hidden"
       >
         {/* Left Auth Column */}
-        <div className="lg:col-span-7 p-6 sm:p-8 border-b lg:border-b-0 lg:border-r border-[#303034] flex flex-col justify-between">
+        <div className="lg:col-span-7 p-6 sm:p-9 border-b lg:border-b-0 lg:border-r border-[#EDE8F6] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 text-xs font-medium text-[#929299]">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#303034] bg-[#111113]">
-                  <AccessPilotMark className="w-4 h-4" />
-                </span>
-                <span>{envInfo?.company ?? 'Nexora Technologies'}</span>
+              <div className="inline-flex items-center gap-2.5">
+                <AccessPilotMark className="h-9 w-9" />
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-bold tracking-tight text-[#181826]">
+                      AccessPilot AI
+                    </span>
+                    <span className="rounded-md bg-[#F2ECFE] border border-[#DDD3FA] px-1.5 py-0.5 text-[10px] font-semibold text-[#6D28D9]">
+                      2.0
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#68667A]">
+                    {envInfo?.company ?? 'Nexora Technologies'} · Enterprise AI Operations
+                  </p>
+                </div>
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#6E6E77]">
+              <span className="rounded-full border border-[#E3DCEF] bg-[#F8F6FC] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#5E5B72]">
                 ENV: {envInfo?.app_env ?? 'checking...'}
               </span>
             </div>
 
-            <h1 className="text-xl font-semibold text-[#F5F5F5] mt-5 tracking-tight">
-              Sign in to AccessPilot AI 2.0
+            <h1 className="text-2xl font-bold text-[#181826] mt-7 tracking-tight">
+              Sign in to workspace
             </h1>
-            <p className="text-[13px] text-[#929299] mt-1 leading-relaxed">
-              Enterprise AI Command Workspace backed by TrueForge orchestration and deterministic
-              Policy Firewall enforcement.
+            <p className="text-[13px] text-[#5E5B72] mt-1 leading-relaxed">
+              Authenticate with your Nexora enterprise identity. TrueForge orchestration, RBAC,
+              and Policy Firewall HITL checkpoints remain server-enforced.
             </p>
 
             {error && (
@@ -110,7 +122,7 @@ export function LoginView({
               <div>
                 <label
                   htmlFor="login-email"
-                  className="block text-[11px] font-medium text-[#929299] mb-1.5"
+                  className="block text-xs font-semibold text-[#181826] mb-1.5"
                 >
                   Enterprise Email
                 </label>
@@ -122,14 +134,14 @@ export function LoginView({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@nexora.example"
-                  className="w-full px-3 py-2 text-sm bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] placeholder:text-[#6E6E77] transition-colors duration-150 focus:border-[#FF625D] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] placeholder:text-[#9893AD] transition-colors duration-150 focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-[11px] font-medium text-[#929299] mb-1.5"
+                  className="block text-xs font-semibold text-[#181826] mb-1.5"
                 >
                   Password
                 </label>
@@ -141,40 +153,44 @@ export function LoginView({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full px-3 py-2 text-sm bg-[#111113] border border-[#303034] rounded-lg text-[#F5F5F5] placeholder:text-[#6E6E77] transition-colors duration-150 focus:border-[#FF625D] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#FAF8FE] border border-[#DDD3FA] rounded-xl text-[#181826] placeholder:text-[#9893AD] transition-colors duration-150 focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-between py-2.5 px-4 bg-[#FF625D] hover:opacity-95 disabled:opacity-50 text-white font-semibold text-sm rounded-lg transition-opacity duration-150 focus-ring"
+                className="w-full flex items-center justify-between py-2.5 px-4 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:opacity-95 disabled:opacity-50 text-white font-semibold text-sm rounded-xl shadow-sm transition-opacity duration-150 focus-ring"
               >
                 <span className="flex items-center gap-2">
                   <Lock className="w-3.5 h-3.5" />
                   <span>{loading ? 'Authenticating...' : 'Authenticate Session'}</span>
                 </span>
-                <Kbd>↵</Kbd>
+                <kbd className="inline-flex items-center justify-center rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                  ↵
+                </kbd>
               </button>
             </form>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-[#303034] flex items-center justify-between text-[11px] text-[#6E6E77]">
+          <div className="mt-6 pt-4 border-t border-[#EDE8F6] flex items-center justify-between text-[11px] text-[#7E7B94]">
             <span>Server-side JWT &amp; RBAC verification</span>
-            <span className="font-mono">Ctrl+K after login</span>
+            <span className="inline-flex items-center gap-1 font-mono">
+              <Kbd>Ctrl K</Kbd> command palette
+            </span>
           </div>
         </div>
 
         {/* Right Synthetic Persona Selector */}
-        <div className="lg:col-span-5 bg-[#161619] p-6 sm:p-7 flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-[#FAF8FE]/90 p-6 sm:p-7 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-amber-300">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#6D28D9]">
                 <Shield className="w-3.5 h-3.5" />
                 <span>Role Personas</span>
               </div>
               {envInfo?.demo_controls_enabled && (
-                <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
                   SYNTHETIC
                 </span>
               )}
@@ -182,11 +198,11 @@ export function LoginView({
 
             {envInfo?.demo_controls_enabled ? (
               <>
-                <p className="text-[11px] text-[#929299] mt-2 leading-relaxed">
-                  <span className="text-amber-300 font-semibold">SYNTHETIC DEMO ENVIRONMENT ONLY:</span>{' '}
-                  Select a seeded Nexora persona to pre-fill credentials for role-isolated verification.
+                <p className="text-[11px] text-[#5E5B72] mt-2 leading-relaxed">
+                  <span className="text-amber-700 font-semibold">SYNTHETIC DEMO ENVIRONMENT ONLY:</span>{' '}
+                  Select a seeded Nexora persona to populate credentials for role-isolated verification.
                 </p>
-                <div className="mt-3.5 space-y-1.5">
+                <div className="mt-3.5 space-y-2">
                   {SYNTHETIC_DEMO_ACCOUNTS.map((acct) => {
                     const selected = email === acct.email;
                     return (
@@ -197,41 +213,41 @@ export function LoginView({
                           setEmail(acct.email);
                           setPassword(acct.password);
                         }}
-                        className={`group w-full text-left px-3 py-2 rounded-lg border transition-all duration-150 focus-ring ${
+                        className={`group w-full text-left px-3 py-2.5 rounded-xl border transition-all duration-150 focus-ring ${
                           selected
-                            ? 'bg-[#252529] border-[#FF625D]/60'
-                            : 'bg-[#1D1D21] hover:bg-[#252529] border-[#303034]'
+                            ? 'bg-gradient-to-r from-[#EFE9FE] to-[#F7ECFC] border-[#7C3AED]/45 shadow-sm'
+                            : 'bg-white hover:bg-[#F5F1FD] border-[#E3DCEF]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-[#F5F5F5] flex items-center gap-1.5">
-                            <UserCheck className={`w-3.5 h-3.5 ${selected ? 'text-[#FF625D]' : 'text-[#929299]'}`} />
+                          <span className="text-xs font-semibold text-[#181826] flex items-center gap-1.5">
+                            <UserCheck className={`w-3.5 h-3.5 ${selected ? 'text-[#7C3AED]' : 'text-[#7E7B94]'}`} />
                             {acct.label}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-[#111113] border border-[#303034] text-[#929299] rounded">
+                            <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-[#F4F1FA] border border-[#E3DCEF] text-[#5E5B72] rounded-md">
                               {acct.role}
                             </span>
-                            <ArrowRight className="w-3 h-3 text-[#6E6E77] opacity-0 group-hover:opacity-100 transition-opacity" />
+                            <ArrowRight className="w-3 h-3 text-[#7C3AED] opacity-0 group-hover:opacity-100 transition-opacity" />
                           </div>
                         </div>
-                        <p className="text-[11px] text-[#929299] mt-1 line-clamp-1">{acct.scopeNote}</p>
+                        <p className="text-[11px] text-[#68667A] mt-1 line-clamp-1">{acct.scopeNote}</p>
                       </button>
                     );
                   })}
                 </div>
               </>
             ) : (
-              <div className="mt-4 p-4 border border-[#303034] bg-[#1D1D21] rounded-lg text-xs text-[#929299] leading-relaxed">
+              <div className="mt-4 p-4 border border-[#E3DCEF] bg-white rounded-xl text-xs text-[#5E5B72] leading-relaxed">
                 Demo credential helpers are disabled in non-development environments. Enter your
                 issued Nexora identity credentials directly.
               </div>
             )}
           </div>
 
-          <p className="mt-6 text-[11px] text-[#6E6E77] leading-relaxed">
+          <p className="mt-6 text-[11px] text-[#7E7B94] leading-relaxed">
             Session tokens stay in browser <span className="font-mono">sessionStorage</span>; raw
-            TrueForge administrative tokens are never exposed to the client.
+            TrueForge administrative tokens are never exposed to the browser.
           </p>
         </div>
       </motion.div>

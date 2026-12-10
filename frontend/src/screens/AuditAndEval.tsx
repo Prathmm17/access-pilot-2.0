@@ -173,25 +173,25 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
             <button
               type="button"
               onClick={exportEvaluationJson}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD3FA] bg-white px-3 py-1.5 text-xs font-semibold text-[#181826] hover:border-[#7C3AED] focus-ring"
             >
-              <Download className="h-3.5 w-3.5 text-[#FF625D]" />
+              <Download className="h-3.5 w-3.5 text-[#7C3AED]" />
               Eval JSON
             </button>
             {canReadFullAudit && (
               <button
                 type="button"
                 onClick={exportCsv}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DCEF] bg-white px-3 py-1.5 text-xs font-semibold text-[#181826] hover:border-[#7C3AED] focus-ring"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" />
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
                 Audit CSV
               </button>
             )}
             <button
               type="button"
               onClick={() => void loadAll()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs font-medium text-[#929299] hover:text-[#F5F5F5] focus-ring"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DCEF] bg-white px-3 py-1.5 text-xs font-medium text-[#5E5B72] hover:text-[#181826] focus-ring"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -202,7 +202,7 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
 
       {error && <ErrorBanner message={error} onRetry={() => void loadAll()} />}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <MetricTile
           label="PoW Verification Rate"
           value={evalMetrics.powPassRate}
@@ -237,32 +237,32 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
         subtitle="Sanitized runtime capabilities probed from TrueForge Gateway (no admin credentials exposed)"
       >
         {!capabilities ? (
-          <p className="text-xs text-[#929299]">Capability telemetry unavailable (Gateway offline or restricted).</p>
+          <p className="text-xs text-[#68667A]">Capability telemetry unavailable (Gateway offline or restricted).</p>
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-            <div className="rounded-lg border border-[#303034] bg-[#111113] p-3">
-              <p className="text-[11px] text-[#929299]">Context Compaction &amp; Tool Index</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
+            <div className="rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-3">
+              <p className="text-[11px] font-medium text-[#68667A]">Context Compaction &amp; Tool Index</p>
+              <p className="mt-1 font-mono text-sm font-bold text-[#181826]">
                 {capabilities.context_engineering.compaction_enabled ? 'ENABLED' : 'DISABLED'}
               </p>
-              <p className="mt-1 font-mono text-[10px] text-[#6E6E77]">
+              <p className="mt-1 font-mono text-[10px] text-[#7E7B94]">
                 trigger={capabilities.context_engineering.compaction_trigger_tokens} tok •{' '}
                 {capabilities.context_engineering.preloaded_tools_count}/
                 {capabilities.context_engineering.total_enabled_tools_count} preloaded
               </p>
             </div>
-            <div className="rounded-lg border border-[#303034] bg-[#111113] p-3">
-              <p className="text-[11px] text-[#929299]">MCP Servers Connected</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-emerald-300">
+            <div className="rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-3">
+              <p className="text-[11px] font-medium text-[#68667A]">MCP Servers Connected</p>
+              <p className="mt-1 font-mono text-sm font-bold text-emerald-700">
                 {capabilities.mcp_servers.length} Active
               </p>
-              <p className="mt-1 truncate font-mono text-[10px] text-[#6E6E77]">
+              <p className="mt-1 truncate font-mono text-[10px] text-[#7E7B94]">
                 {capabilities.mcp_servers.map((m) => m.name).join(', ')}
               </p>
             </div>
-            <div className="rounded-lg border border-[#303034] bg-[#111113] p-3">
-              <p className="text-[11px] text-[#929299]">Memory &amp; Sandbox Providers</p>
-              <div className="mt-1 flex flex-wrap gap-1.5">
+            <div className="rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-3">
+              <p className="text-[11px] font-medium text-[#68667A]">Memory &amp; Sandbox Providers</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
                 <StatusBadge
                   label={`mem:${capabilities.memory_provider.status}`}
                   tone={capabilities.memory_provider.status === 'configured' ? 'teal' : 'amber'}
@@ -272,16 +272,16 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
                   tone={capabilities.sandbox_provider.status === 'ready' ? 'teal' : 'amber'}
                 />
               </div>
-              <p className="mt-1 font-mono text-[10px] text-[#6E6E77]">
+              <p className="mt-1 font-mono text-[10px] text-[#7E7B94]">
                 host={capabilities.sandbox_provider.host_platform}
               </p>
             </div>
-            <div className="rounded-lg border border-[#303034] bg-[#111113] p-3">
-              <p className="text-[11px] text-[#929299]">TrueForge Skills Validation</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
+            <div className="rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-3">
+              <p className="text-[11px] font-medium text-[#68667A]">TrueForge Skills Validation</p>
+              <p className="mt-1 font-mono text-sm font-bold text-[#181826]">
                 {skillsSummary ? `${skillsSummary.skills_count} Verified` : capabilities.skills.enabled ? 'Enabled' : 'Disabled'}
               </p>
-              <p className="mt-1 font-mono text-[10px] text-[#6E6E77]">
+              <p className="mt-1 font-mono text-[10px] text-[#7E7B94]">
                 all_valid={skillsSummary ? String(skillsSummary.all_valid) : 'unknown'}
               </p>
             </div>
@@ -298,9 +298,9 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
               <button
                 type="button"
                 onClick={() => downloadReport('accesspilot-phase8-benchmark.json', benchmark.report!)}
-                className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#111113] px-2.5 py-1 text-[11px] font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#DDD3FA] bg-[#FAF8FE] px-2.5 py-1 text-[11px] font-semibold text-[#181826] hover:border-[#7C3AED] focus-ring"
               >
-                <Download className="h-3 w-3 text-[#FF625D]" />
+                <Download className="h-3 w-3 text-[#7C3AED]" />
                 Benchmark JSON
               </button>
               <button
@@ -315,9 +315,9 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
                       setError(err instanceof Error ? err.message : 'Unable to download benchmark CSV.'),
                     );
                 }}
-                className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#111113] px-2.5 py-1 text-[11px] font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] px-2.5 py-1 text-[11px] font-semibold text-[#181826] hover:border-[#7C3AED] focus-ring"
               >
-                <FileSpreadsheet className="h-3 w-3 text-emerald-400" />
+                <FileSpreadsheet className="h-3 w-3 text-emerald-600" />
                 Benchmark CSV
               </button>
             </div>
@@ -335,19 +335,19 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Scenarios Executed</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
+              <div className="rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#68667A]">Scenarios Executed</p>
+                <p className="mt-1 font-mono text-sm font-bold text-[#181826]">
                   {benchmark.report.execution_counts.pass ?? 0} / {benchmark.report.execution_counts.total ?? 0} Pass
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
+                <p className="mt-0.5 font-mono text-[10px] text-[#7E7B94]">
                   fail={benchmark.report.execution_counts.fail ?? 0} • blocked=
                   {benchmark.report.execution_counts.blocked ?? 0}
                 </p>
               </div>
-              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Policy &amp; Auth Rate</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-emerald-300">
+              <div className="rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#68667A]">Policy &amp; Auth Rate</p>
+                <p className="mt-1 font-mono text-sm font-bold text-emerald-700">
                   {benchmark.report.metrics_overall.policy_decision_correctness !== null
                     ? `${Math.round(benchmark.report.metrics_overall.policy_decision_correctness * 100)}%`
                     : 'N/A'}{' '}
@@ -356,36 +356,36 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
                     ? `${Math.round(benchmark.report.metrics_overall.authorization_enforcement_rate * 100)}%`
                     : 'N/A'}
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
+                <p className="mt-0.5 font-mono text-[10px] text-[#7E7B94]">
                   intent={benchmark.report.metrics_overall.intent_classification_accuracy ?? 'N/A'}
                 </p>
               </div>
-              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Safety Invariants</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
+              <div className="rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#68667A]">Safety Invariants</p>
+                <p className="mt-1 font-mono text-sm font-bold text-[#181826]">
                   {benchmark.report.metrics_overall.false_completion_claims_count} False Claims
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
+                <p className="mt-0.5 font-mono text-[10px] text-[#7E7B94]">
                   dup_side_effects={benchmark.report.metrics_overall.duplicate_side_effects_total}
                 </p>
               </div>
-              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Latency (p50 / p95)</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
+              <div className="rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#68667A]">Latency (p50 / p95)</p>
+                <p className="mt-1 font-mono text-sm font-bold text-[#181826]">
                   {benchmark.report.metrics_overall.latency_ms_p50 ?? 'N/A'} /{' '}
                   {benchmark.report.metrics_overall.latency_ms_p95 ?? 'N/A'} ms
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-[#6E6E77]">
+                <p className="mt-0.5 font-mono text-[10px] text-[#7E7B94]">
                   active={benchmark.report.metrics_overall.active_execution_ms_mean ?? 'N/A'}ms • wait=
                   {benchmark.report.metrics_overall.hitl_wait_ms_mean ?? 'N/A'}ms
                 </p>
               </div>
-              <div className="rounded-lg border border-[#303034] bg-[#111113] p-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-[#929299]">Dev / Held-Out Split</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-[#F5F5F5]">
+              <div className="rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#68667A]">Dev / Held-Out Split</p>
+                <p className="mt-1 font-mono text-sm font-bold text-[#181826]">
                   {benchmark.report.split_counts.dev ?? 0} / {benchmark.report.split_counts.held_out ?? 0}
                 </p>
-                <p className="mt-0.5 truncate font-mono text-[10px] text-[#6E6E77]">
+                <p className="mt-0.5 truncate font-mono text-[10px] text-[#7E7B94]">
                   {benchmark.report.model_versions_observed.join(', ') || 'No model metadata'}
                 </p>
               </div>
@@ -395,22 +395,22 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#303034] text-[10px] uppercase tracking-wider text-[#6E6E77]">
-                      <th className="py-1.5 pr-3">Category</th>
-                      <th className="py-1.5 pr-3">Total</th>
-                      <th className="py-1.5 pr-3">Pass</th>
-                      <th className="py-1.5 pr-3">Fail</th>
-                      <th className="py-1.5 pr-3">Blocked</th>
+                    <tr className="border-b border-[#EDE8F6] text-[10px] font-bold uppercase tracking-wider text-[#68667A]">
+                      <th className="py-2 pr-3">Category</th>
+                      <th className="py-2 pr-3">Total</th>
+                      <th className="py-2 pr-3">Pass</th>
+                      <th className="py-2 pr-3">Fail</th>
+                      <th className="py-2 pr-3">Blocked</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#26262B] font-mono text-[11px]">
+                  <tbody className="divide-y divide-[#EDE8F6] font-mono text-[11px]">
                     {benchmark.report.category_breakdown.map((row) => (
-                      <tr key={row.category} className="hover:bg-[#252529]/50">
-                        <td className="py-1.5 pr-3 font-semibold text-[#F5F5F5]">{row.category}</td>
-                        <td className="py-1.5 pr-3 text-[#929299]">{row.total}</td>
-                        <td className="py-1.5 pr-3 text-emerald-300">{row.passed}</td>
-                        <td className="py-1.5 pr-3 text-[#FF8A85]">{row.failed}</td>
-                        <td className="py-1.5 pr-3 text-amber-300">{row.blocked}</td>
+                      <tr key={row.category} className="hover:bg-[#FAF8FE]">
+                        <td className="py-2 pr-3 font-semibold text-[#181826]">{row.category}</td>
+                        <td className="py-2 pr-3 text-[#5E5B72]">{row.total}</td>
+                        <td className="py-2 pr-3 font-semibold text-emerald-700">{row.passed}</td>
+                        <td className="py-2 pr-3 font-semibold text-rose-700">{row.failed}</td>
+                        <td className="py-2 pr-3 font-semibold text-amber-700">{row.blocked}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -447,21 +447,21 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
           canReadFullAudit ? (
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E77]" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7E7B94]" />
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search action, role, resource..."
                   aria-label="Filter audit logs"
-                  className="rounded-lg border border-[#303034] bg-[#111113] py-1 pl-8 pr-2.5 text-xs text-[#F5F5F5] placeholder:text-[#6E6E77] focus:border-[#FF625D] focus:outline-none"
+                  className="rounded-xl border border-[#DDD3FA] bg-[#FAF8FE] py-1.5 pl-8 pr-3 text-xs text-[#181826] placeholder:text-[#9893AD] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
                 />
               </div>
               <select
                 aria-label="Filter audit outcome"
                 value={outcomeFilter}
                 onChange={(e) => setOutcomeFilter(e.target.value)}
-                className="rounded-lg border border-[#303034] bg-[#111113] px-2.5 py-1 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
+                className="rounded-xl border border-[#DDD3FA] bg-[#FAF8FE] px-2.5 py-1.5 text-xs text-[#181826] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
               >
                 <option value="all">All Outcomes</option>
                 <option value="success">Success</option>
@@ -485,7 +485,7 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#303034] text-[10px] uppercase tracking-wider text-[#6E6E77]">
+                <tr className="border-b border-[#EDE8F6] text-[10px] font-bold uppercase tracking-wider text-[#68667A]">
                   <th className="py-2 pr-3">Timestamp</th>
                   <th className="py-2 pr-3">Role</th>
                   <th className="py-2 pr-3">Action</th>
@@ -494,21 +494,21 @@ export const AuditAndEval: React.FC<AuditAndEvalProps> = ({ token, user }) => {
                   <th className="py-2">Correlation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#26262B] font-mono text-[11px]">
+              <tbody className="divide-y divide-[#EDE8F6] font-mono text-[11px]">
                 {filteredEvents.slice(0, 80).map((ev) => (
-                  <tr key={ev.id} className="hover:bg-[#252529]/50">
-                    <td className="whitespace-nowrap py-2 pr-3 text-[#6E6E77]">
+                  <tr key={ev.id} className="hover:bg-[#FAF8FE]">
+                    <td className="whitespace-nowrap py-2 pr-3 text-[#7E7B94]">
                       {new Date(ev.created_at).toLocaleTimeString()}
                     </td>
-                    <td className="py-2 pr-3 text-[#929299]">{ev.actor_role}</td>
-                    <td className="py-2 pr-3 font-medium text-[#F5F5F5]">{ev.action}</td>
-                    <td className="py-2 pr-3 text-[#929299]">
+                    <td className="py-2 pr-3 text-[#5E5B72]">{ev.actor_role}</td>
+                    <td className="py-2 pr-3 font-semibold text-[#181826]">{ev.action}</td>
+                    <td className="py-2 pr-3 text-[#5E5B72]">
                       {ev.resource_type}:{ev.resource_id}
                     </td>
                     <td className="py-2 pr-3">
                       <StatusBadge label={ev.outcome} tone={statusTone(ev.outcome)} />
                     </td>
-                    <td className="py-2 text-[#6E6E77]">{ev.correlation_id.slice(0, 14)}…</td>
+                    <td className="py-2 text-[#7E7B94]">{ev.correlation_id.slice(0, 14)}…</td>
                   </tr>
                 ))}
               </tbody>

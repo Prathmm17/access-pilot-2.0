@@ -15,6 +15,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Terminal,
   Ticket,
 } from 'lucide-react';
@@ -61,14 +62,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   const commands = useMemo<PaletteCommand[]>(() => {
     const list: PaletteCommand[] = [
-      // AI Commands
       {
         id: 'ai-leave',
         category: 'AI Commands',
         label: 'Request Leave via TrueForge Agent',
         description: 'Check POL-HR-LEAVE balances and pause for manager HITL approval',
         keywords: ['leave', 'pto', 'vacation', 'hr', 'agent'],
-        icon: <CalendarDays className="h-4 w-4 text-[#FF625D]" />,
+        icon: <CalendarDays className="h-4 w-4 text-[#7C3AED]" />,
         run: () =>
           onLaunchPrompt(
             'Check my leave balance and POL-HR-LEAVE policy, then prepare a 2-day annual leave request with HITL approval.',
@@ -80,7 +80,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Request Temporary Repository Access',
         description: 'Run Shadow simulation, Guardian review & Policy Firewall approval gate',
         keywords: ['access', 'permission', 'repo', 'git', 'grant', 'security'],
-        icon: <KeyRound className="h-4 w-4 text-[#FF625D]" />,
+        icon: <KeyRound className="h-4 w-4 text-[#7C3AED]" />,
         run: () =>
           onLaunchPrompt(
             'I need temporary 8-hour read access to nexora/core-api. Verify POL-IT-ACCESS, run Shadow simulation, and pause for HITL approval.',
@@ -92,7 +92,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Diagnose IT Issue & Open Ticket',
         description: 'Triage VPN, SSO, or hardware issues across Nexora Ticketing MCP',
         keywords: ['ticket', 'vpn', 'mfa', 'sso', 'helpdesk', 'it'],
-        icon: <Ticket className="h-4 w-4 text-[#FF625D]" />,
+        icon: <Ticket className="h-4 w-4 text-[#7C3AED]" />,
         run: () =>
           onLaunchPrompt(
             'Check my current open IT tickets via ticketing_list_my_tickets and summarize their status cleanly.',
@@ -107,7 +107,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Run Incident Correlation & Service Check',
         description: 'Analyze open incident clusters and degraded enterprise services',
         keywords: ['incident', 'rca', 'rootcause', 'outage', 'health'],
-        icon: <Radar className="h-4 w-4 text-[#FF625D]" />,
+        icon: <Radar className="h-4 w-4 text-[#7C3AED]" />,
         run: () =>
           onLaunchPrompt(
             'Analyze current enterprise service health and recent IT incidents without making unverified root-cause claims.',
@@ -115,26 +115,25 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       });
     }
 
-    // Navigation
     list.push(
       {
         id: 'nav-home',
         category: 'Navigation',
         label: 'Command Home',
-        description: 'Command-first launcher, quick actions & live status',
+        description: 'Command-first workspace, AI launcher & live telemetry',
         shortcut: 'G H',
         keywords: ['home', 'launcher', 'start', 'command'],
-        icon: <Home className="h-4 w-4 text-[#929299]" />,
+        icon: <Home className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('home'),
       },
       {
         id: 'nav-mission',
         category: 'Navigation',
-        label: 'Mission Control (AI Workspace)',
-        description: 'Live TrueForge conversation, SSE execution timeline & HITL checkpoints',
+        label: 'Mission Control',
+        description: 'Live TrueForge AI conversation, SSE execution timeline & HITL checkpoints',
         shortcut: 'G M',
-        keywords: ['mission', 'control', 'chat', 'ai', 'agent', 'trueforge', 'sse'],
-        icon: <Terminal className="h-4 w-4 text-[#929299]" />,
+        keywords: ['mission', 'control', 'chat', 'ai', 'agent', 'trueforge', 'sse', 'workspace'],
+        icon: <Terminal className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('mission'),
       },
       {
@@ -144,7 +143,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         description: 'Scoped entitlements, infrastructure health & workflow activity',
         shortcut: 'G D',
         keywords: ['dashboard', 'overview', 'telemetry', 'role'],
-        icon: <LayoutDashboard className="h-4 w-4 text-[#929299]" />,
+        icon: <LayoutDashboard className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('dashboard'),
       },
       {
@@ -154,7 +153,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         description: 'Direct Access, Leave & IT Ticket workflows with Shadow preflight',
         shortcut: 'G R',
         keywords: ['request', 'center', 'access', 'leave', 'ticket'],
-        icon: <ClipboardList className="h-4 w-4 text-[#929299]" />,
+        icon: <ClipboardList className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('requests'),
       },
       {
@@ -164,7 +163,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         description: 'Interactive DAG topology, sub-agent threads & trace export',
         shortcut: 'G G',
         keywords: ['graph', 'dag', 'topology', 'trace', 'subagent'],
-        icon: <GitBranch className="h-4 w-4 text-[#929299]" />,
+        icon: <GitBranch className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('graph'),
       },
       {
@@ -174,7 +173,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         description: 'HITL TrueForge bridges, self-approval firewall & domain queue',
         shortcut: 'G A',
         keywords: ['approval', 'hitl', 'bridge', 'approve', 'reject'],
-        icon: <ShieldCheck className="h-4 w-4 text-[#929299]" />,
+        icon: <ShieldCheck className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('approvals'),
       },
       {
@@ -184,7 +183,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         description: 'Blast-radius simulation diffs & TrueForge Guardian advisory',
         shortcut: 'G S',
         keywords: ['shadow', 'guardian', 'policy', 'firewall', 'risk', 'diff'],
-        icon: <Bot className="h-4 w-4 text-[#929299]" />,
+        icon: <Bot className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('governance'),
       },
       {
@@ -194,7 +193,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         description: 'Problem Radar detection & RootCause correlation',
         shortcut: 'G I',
         keywords: ['radar', 'incident', 'rootcause', 'alerts', 'health'],
-        icon: <Radar className="h-4 w-4 text-[#929299]" />,
+        icon: <Radar className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('radar'),
       },
       {
@@ -204,7 +203,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         description: 'Compensating rollback console & SHA-256 Proof-of-Work receipts',
         shortcut: 'G T',
         keywords: ['time', 'machine', 'rollback', 'proof', 'receipt', 'sha256'],
-        icon: <History className="h-4 w-4 text-[#929299]" />,
+        icon: <History className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('timemachine'),
       },
       {
@@ -214,12 +213,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         description: 'Audit logs, benchmark evaluation suites & CSV/JSON exports',
         shortcut: 'G E',
         keywords: ['audit', 'evaluation', 'benchmark', 'csv', 'json', 'compliance'],
-        icon: <Activity className="h-4 w-4 text-[#929299]" />,
+        icon: <Activity className="h-4 w-4 text-[#5E5B72]" />,
         run: () => onNavigate('audit'),
       },
     );
 
-    // Workflows & Governance (RBAC aware)
     list.push(
       {
         id: 'wf-access-form',
@@ -227,7 +225,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Submit Direct Access Request',
         description: 'Open Request Center on Access Request tab',
         keywords: ['access', 'repo', 'slack', 'dashboard'],
-        icon: <KeyRound className="h-4 w-4 text-emerald-400" />,
+        icon: <KeyRound className="h-4 w-4 text-emerald-600" />,
         run: () => onNavigate('requests', 'access'),
       },
       {
@@ -236,7 +234,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Submit Leave Request',
         description: 'Open Request Center on Leave Request tab',
         keywords: ['leave', 'holiday', 'sick', 'annual'],
-        icon: <CalendarDays className="h-4 w-4 text-emerald-400" />,
+        icon: <CalendarDays className="h-4 w-4 text-emerald-600" />,
         run: () => onNavigate('requests', 'leave'),
       },
       {
@@ -245,7 +243,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Create IT Support Ticket',
         description: 'Open Request Center on IT Ticket tab',
         keywords: ['ticket', 'support', 'bug', 'issue'],
-        icon: <Ticket className="h-4 w-4 text-emerald-400" />,
+        icon: <Ticket className="h-4 w-4 text-emerald-600" />,
         run: () => onNavigate('requests', 'ticket'),
       },
     );
@@ -257,7 +255,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Review Pending HITL Approvals',
         description: `Authorized for ${user.role}: decide pending TrueForge bridges`,
         keywords: ['review', 'approve', 'hitl', 'pending'],
-        icon: <ShieldAlert className="h-4 w-4 text-amber-400" />,
+        icon: <ShieldAlert className="h-4 w-4 text-amber-600" />,
         run: () => onNavigate('approvals'),
       });
     }
@@ -269,7 +267,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Inspect Organization Audit Log',
         description: `Authorized for ${user.role}: filter & export CSV/JSON evidence`,
         keywords: ['audit', 'export', 'csv', 'logs'],
-        icon: <Activity className="h-4 w-4 text-sky-400" />,
+        icon: <Activity className="h-4 w-4 text-indigo-600" />,
         run: () => onNavigate('audit'),
       });
     }
@@ -280,7 +278,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       label: 'Sign Out',
       description: `End active JWT session for ${user.employee_code} (${user.role})`,
       keywords: ['logout', 'sign out', 'exit', 'switch'],
-      icon: <LogOut className="h-4 w-4 text-[#FF625D]" />,
+      icon: <LogOut className="h-4 w-4 text-rose-600" />,
       run: onLogout,
     });
 
@@ -371,7 +369,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.14 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/65"
+            className="fixed inset-0 bg-[#181826]/35 backdrop-blur-[2px]"
           />
 
           <motion.div
@@ -380,11 +378,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             exit={{ opacity: 0, scale: 0.98, y: -6 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
             onKeyDown={handleKeyDown}
-            className="relative z-10 w-full max-w-[640px] overflow-hidden rounded-xl border border-[#303034] bg-[#1D1D21] shadow-raycast"
+            className="relative z-10 w-full max-w-[650px] overflow-hidden rounded-2xl border border-[#DDD3FA] bg-white/95 backdrop-blur-xl shadow-raycast"
           >
             {/* Search Input */}
-            <div className="flex items-center gap-3 border-b border-[#303034] px-4 py-3">
-              <Search className="h-4 w-4 text-[#929299] shrink-0" />
+            <div className="flex items-center gap-3 border-b border-[#EDE8F6] px-4 py-3.5">
+              <Sparkles className="h-4 w-4 text-[#7C3AED] shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -393,26 +391,27 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   setQuery(e.target.value);
                   setSelectedIndex(0);
                 }}
-                placeholder="Type a command, route, or AI action..."
+                placeholder="Type a command, workspace view, or AI workflow..."
                 aria-label="Search commands"
-                className="flex-1 bg-transparent text-sm text-[#F5F5F5] placeholder:text-[#6E6E77] focus:outline-none"
+                className="flex-1 bg-transparent text-sm text-[#181826] placeholder:text-[#9893AD] focus:outline-none"
               />
               <Kbd>ESC</Kbd>
             </div>
 
             {/* Results List */}
-            <div className="max-h-[380px] overflow-y-auto p-2">
+            <div className="max-h-[390px] overflow-y-auto p-2.5">
               {filtered.length === 0 ? (
                 <div className="py-10 text-center">
-                  <p className="text-xs font-medium text-[#F5F5F5]">No matching commands</p>
-                  <p className="mt-1 text-[11px] text-[#929299]">
-                    Press Enter from Command Home to dispatch a free-form prompt to TrueForge AI.
+                  <Search className="mx-auto h-5 w-5 text-[#9B95B2] mb-2" />
+                  <p className="text-xs font-semibold text-[#181826]">No matching commands</p>
+                  <p className="mt-1 text-[11px] text-[#68667A]">
+                    Use the Command Home bar to send custom instructions to TrueForge AI.
                   </p>
                 </div>
               ) : (
                 grouped.map(([category, items]) => (
-                  <div key={category} className="mb-2 last:mb-0">
-                    <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#6E6E77]">
+                  <div key={category} className="mb-2.5 last:mb-0">
+                    <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#7E7B94]">
                       {category}
                     </div>
                     <div className="space-y-0.5">
@@ -428,22 +427,24 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             onMouseEnter={() => setSelectedIndex(flatIdx)}
                             onClick={() => executeSelected(flatIdx)}
                             aria-selected={active}
-                            className={`flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-100 ${
-                              active ? 'bg-[#252529] text-[#F5F5F5]' : 'text-[#929299] hover:bg-[#252529]/60'
+                            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-all duration-100 ${
+                              active
+                                ? 'bg-gradient-to-r from-[#EFE9FE] to-[#F7ECFC] border-[#DDD3FA] text-[#181826]'
+                                : 'border-transparent text-[#5E5B72] hover:bg-[#FAF8FE]'
                             }`}
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#303034] bg-[#111113]">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E3DCEF] bg-white">
                                 {cmd.icon}
                               </span>
                               <div className="min-w-0">
-                                <p className="truncate text-xs font-medium text-[#F5F5F5]">{cmd.label}</p>
-                                <p className="truncate text-[11px] text-[#929299]">{cmd.description}</p>
+                                <p className="truncate text-xs font-semibold text-[#181826]">{cmd.label}</p>
+                                <p className="truncate text-[11px] text-[#68667A]">{cmd.description}</p>
                               </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-1.5">
                               {cmd.shortcut && <Kbd>{cmd.shortcut}</Kbd>}
-                              {active && <CornerDownLeft className="h-3.5 w-3.5 text-[#FF625D]" />}
+                              {active && <CornerDownLeft className="h-3.5 w-3.5 text-[#7C3AED]" />}
                             </div>
                           </button>
                         );
@@ -455,7 +456,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             </div>
 
             {/* Footer Hints */}
-            <div className="flex items-center justify-between border-t border-[#303034] bg-[#111113]/80 px-4 py-2 text-[11px] text-[#6E6E77]">
+            <div className="flex items-center justify-between border-t border-[#EDE8F6] bg-[#FAF8FE] px-4 py-2 text-[11px] text-[#7E7B94]">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <Kbd>↑</Kbd>
@@ -467,7 +468,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   Select
                 </span>
               </div>
-              <span className="font-mono text-[10px] text-[#929299]">
+              <span className="font-mono text-[10px] font-medium text-[#6D28D9]">
                 Role: {user.role}
               </span>
             </div>

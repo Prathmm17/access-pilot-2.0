@@ -158,7 +158,7 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#303034] bg-[#1D1D21] px-3 py-1.5 text-xs font-medium text-[#929299] hover:text-[#F5F5F5] focus-ring"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DCEF] bg-white px-3 py-1.5 text-xs font-medium text-[#5E5B72] hover:text-[#181826] focus-ring"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -168,12 +168,12 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
 
       {error && <ErrorBanner message={error} onRetry={() => void loadAll()} />}
       {feedback && (
-        <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-2 text-xs font-mono text-emerald-300">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-mono font-medium text-emerald-800">
           {feedback}
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <MetricTile
           label="Action Journals"
           value={journals.length}
@@ -215,7 +215,7 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
                   selectedJournal?.plan_code ?? undefined,
                 )
               }
-              className="rounded-md border border-[#303034] bg-[#252529] px-2.5 py-1 text-[11px] font-medium text-[#F5F5F5] hover:border-[#FF625D] disabled:opacity-45 focus-ring"
+              className="rounded-xl border border-[#DDD3FA] bg-[#F2ECFE] px-2.5 py-1 text-[11px] font-semibold text-[#6D28D9] hover:bg-[#E9DFFE] disabled:opacity-45 focus-ring"
             >
               Inspect Rollback Plan
             </button>
@@ -224,7 +224,7 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
           {journals.length === 0 ? (
             <EmptyState title="No Time Machine journals" description="Mutating workflow operations create reversible action journals automatically." />
           ) : (
-            <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1">
+            <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
               {journals.map((j) => {
                 const selected = selectedJournal?.journal_code === j.journal_code;
                 return (
@@ -232,14 +232,14 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
                     key={j.journal_code}
                     type="button"
                     onClick={() => setSelectedJournal(j)}
-                    className={`w-full rounded-lg border p-2.5 text-left transition-all duration-150 focus-ring ${
+                    className={`w-full rounded-xl border p-3 text-left transition-all duration-150 focus-ring ${
                       selected
-                        ? 'border-[#FF625D] bg-[#252529]'
-                        : 'border-[#303034] bg-[#111113] hover:border-[#424248]'
+                        ? 'border-[#7C3AED] bg-gradient-to-r from-[#EFE9FE] to-[#F7ECFC] shadow-sm'
+                        : 'border-[#E3DCEF] bg-[#FAF8FE] hover:border-[#7C3AED]/45'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#F5F5F5]">
+                      <span className="font-mono text-xs font-bold text-[#181826]">
                         {j.journal_code} • {j.action_name}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -250,7 +250,7 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
                         <StatusBadge label={j.status} tone={statusTone(j.status)} />
                       </div>
                     </div>
-                    <p className="mt-1 font-mono text-[10px] text-[#6E6E77]">
+                    <p className="mt-1 font-mono text-[10px] text-[#7E7B94]">
                       {j.target_table}:{j.target_id} • v{j.before_version ?? '?'} → v{j.after_version ?? '?'}
                     </p>
                   </button>
@@ -268,7 +268,7 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
           {selectedJournal ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-[#F5F5F5]">
+                <span className="font-mono text-xs font-bold text-[#181826]">
                   {selectedJournal.journal_code} — {selectedJournal.action_name}
                 </span>
                 <StatusBadge label={selectedJournal.status} tone={statusTone(selectedJournal.status)} />
@@ -280,36 +280,36 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
               </div>
 
               {selectedJournal.is_compensable && selectedJournal.status === 'recorded' ? (
-                <div className="space-y-2.5 rounded-lg border border-[#303034] bg-[#111113] p-3">
-                  <p className="text-xs text-[#929299]">
+                <div className="space-y-2.5 rounded-xl border border-[#DDD3FA] bg-[#FAF8FE] p-3">
+                  <p className="text-xs text-[#5E5B72]">
                     Compensating operation:{' '}
-                    <span className="font-mono text-[#FF8A85]">{selectedJournal.compensating_action}</span>
+                    <span className="font-mono font-semibold text-[#6D28D9]">{selectedJournal.compensating_action}</span>
                   </p>
                   <input
                     type="text"
                     value={rollbackReason}
                     onChange={(e) => setRollbackReason(e.target.value)}
                     aria-label="Rollback justification"
-                    className="w-full rounded-lg border border-[#303034] bg-[#1D1D21] px-2.5 py-1.5 text-xs text-[#F5F5F5] focus:border-[#FF625D] focus:outline-none"
+                    className="w-full rounded-xl border border-[#DDD3FA] bg-white px-3 py-1.5 text-xs text-[#181826] focus:border-[#7C3AED] focus:outline-none"
                   />
                   {canExecuteRollback ? (
                     <button
                       type="button"
                       disabled={busyAction}
                       onClick={() => void handleExecuteRollback(selectedJournal.journal_code)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/12 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 focus-ring"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50 focus-ring"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Execute Compensating Rollback
                     </button>
                   ) : (
-                    <p className="text-[11px] text-amber-300">
+                    <p className="text-[11px] font-semibold text-amber-700">
                       Rollback execution restricted to IT Admin or HR Admin.
                     </p>
                   )}
                 </div>
               ) : (
-                <p className="text-xs text-[#929299]">
+                <p className="text-xs text-[#5E5B72]">
                   {selectedJournal.non_compensable_reason ||
                     `Action status is '${selectedJournal.status}' (no further compensation required).`}
                 </p>
@@ -334,13 +334,13 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
               onChange={(e) => setSessionIdInput(e.target.value)}
               placeholder="Verify TrueForge session ID..."
               aria-label="TrueForge session ID for Proof-of-Work verification"
-              className="rounded-lg border border-[#303034] bg-[#111113] px-2.5 py-1 text-xs text-[#F5F5F5] placeholder:text-[#6E6E77] focus:border-[#FF625D] focus:outline-none"
+              className="rounded-xl border border-[#DDD3FA] bg-[#FAF8FE] px-3 py-1.5 text-xs text-[#181826] placeholder:text-[#9893AD] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
             />
             <button
               type="button"
               disabled={busyAction || !sessionIdInput.trim()}
               onClick={() => void handleVerifySessionProof()}
-              className="rounded-lg bg-[#FF625D] px-3 py-1 text-xs font-semibold text-white disabled:opacity-45 focus-ring"
+              className="rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#9333EA] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-45 focus-ring"
             >
               Verify Proof
             </button>
@@ -351,7 +351,7 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
           <EmptyState title="No Proof-of-Work receipts yet" description="Run a session or verify an active TrueForge session ID above." />
         ) : (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1 xl:col-span-5">
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1 xl:col-span-5">
               {receipts.map((r) => {
                 const selected = selectedReceipt?.receipt_code === r.receipt_code;
                 return (
@@ -359,17 +359,17 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
                     key={r.receipt_code}
                     type="button"
                     onClick={() => setSelectedReceipt(r)}
-                    className={`w-full rounded-lg border p-2.5 text-left transition-all duration-150 focus-ring ${
+                    className={`w-full rounded-xl border p-3 text-left transition-all duration-150 focus-ring ${
                       selected
-                        ? 'border-[#FF625D] bg-[#252529]'
-                        : 'border-[#303034] bg-[#111113] hover:border-[#424248]'
+                        ? 'border-[#7C3AED] bg-gradient-to-r from-[#EFE9FE] to-[#F7ECFC] shadow-sm'
+                        : 'border-[#E3DCEF] bg-[#FAF8FE] hover:border-[#7C3AED]/45'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#F5F5F5]">{r.receipt_code}</span>
+                      <span className="font-mono text-xs font-bold text-[#181826]">{r.receipt_code}</span>
                       <StatusBadge label={r.verification_result} tone={statusTone(r.verification_result)} />
                     </div>
-                    <p className="mt-1 font-mono text-[10px] text-[#6E6E77]">
+                    <p className="mt-1 font-mono text-[10px] text-[#7E7B94]">
                       {r.policy_code} ({r.policy_version}) • {r.execution_time_ms} ms
                     </p>
                   </button>
@@ -379,11 +379,11 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
 
             <div className="xl:col-span-7">
               {selectedReceipt ? (
-                <div className="space-y-3 rounded-lg border border-[#303034] bg-[#111113] p-3.5">
+                <div className="space-y-3 rounded-xl border border-[#E3DCEF] bg-[#FAF8FE] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      <span className="font-mono text-sm font-semibold text-[#F5F5F5]">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <span className="font-mono text-sm font-bold text-[#181826]">
                         {selectedReceipt.receipt_code}
                       </span>
                       <StatusBadge
@@ -395,27 +395,27 @@ export const TimeMachineAndProof: React.FC<TimeMachineAndProofProps> = ({ token,
                       <button
                         type="button"
                         onClick={() => downloadReport(`${selectedReceipt.receipt_code}.json`, selectedReceipt)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#1D1D21] px-2 py-1 text-[11px] font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#DDD3FA] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#181826] hover:border-[#7C3AED] focus-ring"
                       >
-                        <Download className="h-3 w-3 text-[#FF625D]" />
+                        <Download className="h-3 w-3 text-[#7C3AED]" />
                         JSON
                       </button>
                       <button
                         type="button"
                         onClick={() => downloadReceiptMarkdown(selectedReceipt)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#303034] bg-[#1D1D21] px-2 py-1 text-[11px] font-medium text-[#F5F5F5] hover:border-[#FF625D] focus-ring"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#E3DCEF] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#181826] hover:border-[#7C3AED] focus-ring"
                       >
-                        <FileText className="h-3 w-3 text-[#929299]" />
+                        <FileText className="h-3 w-3 text-[#EC4899]" />
                         Markdown
                       </button>
                     </div>
                   </div>
 
-                  <p className="break-all font-mono text-[11px] text-[#929299]">
-                    SHA-256: <span className="text-[#F5F5F5]">{selectedReceipt.receipt_hash}</span>
+                  <p className="break-all font-mono text-[11px] text-[#5E5B72]">
+                    SHA-256: <span className="font-semibold text-[#181826]">{selectedReceipt.receipt_hash}</span>
                   </p>
                   {selectedReceipt.errors.length > 0 && (
-                    <div className="rounded-md border border-[#FF625D]/40 bg-[#FF625D]/10 p-2 text-xs text-[#FF8A85]">
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs font-medium text-rose-800">
                       {selectedReceipt.errors.join('; ')}
                     </div>
                   )}
