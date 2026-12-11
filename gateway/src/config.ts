@@ -3,9 +3,12 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, '../..');
+const currentFilename =
+  typeof import.meta?.url === 'string' && import.meta.url
+    ? fileURLToPath(import.meta.url)
+    : path.resolve(process.cwd(), 'src/config.ts');
+const currentDirname = path.dirname(currentFilename);
+const REPO_ROOT = path.resolve(currentDirname, '../..');
 
 dotenv.config({ path: path.join(REPO_ROOT, '.env'), quiet: true });
 

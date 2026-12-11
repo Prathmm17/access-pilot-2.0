@@ -1114,7 +1114,10 @@ export function createGatewayApp(config = loadConfig()) {
 }
 
 const isMainModule =
-  process.argv[1] && pathMatches(import.meta.url, process.argv[1]);
+  typeof import.meta?.url === 'string' &&
+  Boolean(import.meta.url) &&
+  Boolean(process.argv[1]) &&
+  pathMatches(import.meta.url, process.argv[1]);
 
 function pathMatches(metaUrl: string, argvPath: string): boolean {
   const normalizedUrl = decodeURIComponent(new URL(metaUrl).pathname).replace(
