@@ -13,8 +13,8 @@
     },
     "gateway": {
       "root": "gateway",
-      "buildCommand": "npx --yes esbuild src/vercel.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/index.mjs",
-      "entrypoint": "dist/index.mjs",
+      "buildCommand": "npx --yes esbuild src/vercel.ts --bundle --platform=node --format=esm --packages=external --outfile=index.mjs",
+      "entrypoint": "index.mjs",
       "bindings": [
         {
           "type": "service",
